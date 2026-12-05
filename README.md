@@ -1,0 +1,25 @@
+# Beoncey_nails — site onglerie à domicile
+
+Site vitrine + prise de rendez-vous en ligne. Aucune étape de build : HTML/CSS/JS + fonctions serverless Vercel (`/api`).
+
+- `index.html` : le site public (prestations, palette, réservation)
+- `admin.html` : l'espace gérante (rdv, semaine type, jours particuliers, ajout d'un rdv pris par téléphone)
+- `js/core.js` : **le fichier à personnaliser** (nom, téléphone, Instagram, prestations, prix, durées, horaires des plages)
+- `images/hero.jpg` (facultatif) : une photo portrait remplace l'illustration de l'arche
+
+## Mode démo
+Tant qu'aucune base n'est branchée, le site fonctionne en **mode démo** : les réservations restent dans le navigateur.
+Mot de passe admin démo : `demo`. Parfait pour une première présentation.
+
+## Mise en ligne sur Vercel
+1. Mettre ce dossier sur un dépôt GitHub, puis sur vercel.com : **Add New → Project → Import** ce dépôt (aucun réglage, Framework : *Other*).
+2. Dans le projet Vercel : **Storage → Create Database → Upstash (Redis)** (gratuit) → *Connect* au projet.
+   Cela ajoute automatiquement `KV_REST_API_URL` et `KV_REST_API_TOKEN`.
+3. **Settings → Environment Variables** : ajouter `ADMIN_PASSWORD` = un mot de passe solide pour la gérante.
+4. **Deployments → Redeploy**. Le bandeau « mode démo » disparaît : les créneaux sont partagés en temps réel.
+
+## Règles de réservation (modifiables dans `js/core.js`)
+- Plages : Matin 9h–12h, Après-midi 13h–17h30, Soirée 18h–21h30
+- Un créneau toutes les 30 min, 30 min de trajet bloquées entre deux clientes
+- Réservation au moins 3h à l'avance, jusqu'à 45 jours
+- Un créneau pris disparaît pour tout le monde (verrou côté serveur contre les doubles réservations)

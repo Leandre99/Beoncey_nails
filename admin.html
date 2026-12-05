@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Espace gérante</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#fbf7f4" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    body { background: var(--blush); }
+    .a-top { position: sticky; top: 0; z-index: 30; background: rgba(251,247,244,.9); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+    .a-top .container { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; }
+    .a-top .logo { font-size: 24px; }
+    .a-wrap { padding: 32px 0 80px; }
+    .login { min-height: 100svh; display: grid; place-items: center; padding: 20px; }
+    .login .card { padding: 40px; width: min(420px, 100%); text-align: center; }
+    .login h1 { font-size: 40px; margin: 14px 0 8px; }
+    .login p { color: var(--muted); margin: 0 0 24px; font-size: 14.5px; }
+    .login .field { text-align: left; margin-bottom: 14px; }
+    .login .btn { width: 100%; }
+    .tabs { display: flex; gap: 6px; background: var(--paper); padding: 6px; border-radius: 999px; width: max-content; max-width: 100%; overflow-x: auto; margin-bottom: 26px; box-shadow: 0 8px 30px -20px rgba(0,0,0,.3); }
+    .tab { border: 0; background: transparent; padding: 10px 20px; border-radius: 999px; font-size: 14px; white-space: nowrap; }
+    .tab.active { background: var(--ink); color: var(--cream); }
+    .pane[hidden] { display: none; }
+    .pane-head { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+    .pane-head h2 { font-size: clamp(32px, 4vw, 44px); }
+    .pane-head p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 24px; }
+    .stat { padding: 20px 22px; }
+    .stat .k { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+    .stat .v { font-family: var(--serif); font-size: 40px; line-height: 1.1; font-weight: 500; }
+    .day-group { margin-bottom: 24px; }
+    .day-group h3 { font-size: 24px; margin: 0 0 10px; }
+    .bk { display: grid; grid-template-columns: 90px 1fr auto; gap: 18px; align-items: start; padding: 18px 20px; margin-bottom: 10px; }
+    .bk .time { font-family: var(--serif); font-size: 30px; line-height: 1; font-weight: 500; }
+    .bk .time small { display: block; font-family: var(--sans); font-size: 12px; color: var(--muted); margin-top: 6px; }
+    .bk .who { font-weight: 500; font-size: 16px; }
+    .bk .svc { color: var(--berry); font-size: 14px; }
+    .bk .info { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 14px; color: var(--muted); }
+    .bk .info a { text-decoration: underline; text-underline-offset: 3px; }
+    .bk .note { margin-top: 8px; font-size: 14px; background: var(--cream); border-radius: 10px; padding: 8px 12px; }
+    .tag { display: inline-block; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; background: var(--blush); color: var(--berry); padding: 3px 10px; border-radius: 999px; margin-left: 8px; vertical-align: middle; }
+    .btn-sm { padding: 9px 16px; font-size: 11px; }
+    .btn-danger { background: transparent; border: 1px solid #e5c3c3; color: #a33a3a; }
+    .btn-danger:hover { background: #a33a3a; color: #fff; }
+    .empty { text-align: center; padding: 50px 20px; color: var(--muted); }
+    .grid2 { display: grid; grid-template-columns: 1fr 1.25fr; gap: 22px; align-items: start; }
+    .box { padding: 26px; }
+    .box h3 { font-size: 26px; margin-bottom: 4px; }
+    .box > p { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
+    .week { width: 100%; border-collapse: collapse; }
+    .week th { font-weight: 400; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding: 0 4px 10px; }
+    .week td { padding: 6px 4px; text-align: center; border-top: 1px solid var(--line); }
+    .week td:first-child { text-align: left; font-size: 15px; }
+    .tog { width: 100%; max-width: 110px; border: 1px solid var(--line); border-radius: 12px; padding: 9px 0; font-size: 13px; background: #f3ecea; color: #a89995; transition: all .25s var(--ease); }
+    .tog.on { background: #eaf3ec; border-color: #bcd6c3; color: #3d6b4a; }
+    .tog.on::before { content: '✓ '; }
+    .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .cal-head strong { font-family: var(--serif); font-size: 24px; font-weight: 500; text-transform: capitalize; }
+    .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .cal .wd { font-size: 11px; text-align: center; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; padding-bottom: 4px; }
+    .cd { border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 6px 4px 8px; min-height: 64px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 14px; position: relative; transition: border-color .2s; }
+    .cd:hover:not(:disabled) { border-color: var(--rose-deep); }
+    .cd:disabled { opacity: .35; cursor: default; background: transparent; }
+    .cd.sel { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+    .cd.ex::after { content: ''; position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--berry); }
+    .cd .bars { display: flex; gap: 3px; }
+    .cd .bars i { width: 8px; height: 8px; border-radius: 3px; background: #e7dcd9; }
+    .cd .bars i.on { background: #8fbb9b; }
+    .cd .cnt { font-size: 10.5px; color: var(--berry); }
+    .editor { margin-top: 18px; padding: 18px; border-radius: 16px; background: var(--cream); }
+    .editor h4 { margin: 0 0 12px; font-family: var(--serif); font-size: 22px; font-weight: 500; }
+    .editor .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .editor .tog { max-width: none; }
+    .editor .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .save-bar { position: sticky; bottom: 16px; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 14px; background: var(--ink); color: var(--cream); padding: 12px 14px 12px 22px; border-radius: 999px; margin-top: 22px; box-shadow: var(--shadow); transform: translateY(150%); opacity: 0; transition: all .5s var(--ease); pointer-events: none; }
+    .save-bar.show { transform: none; opacity: 1; pointer-events: auto; }
+    .save-bar .btn { background: var(--rose); color: var(--ink); }
+    .add-form { padding: 28px; max-width: 760px; }
+    .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, calc(100% + 48px)); background: var(--ink); color: var(--cream); padding: 12px 22px; border-radius: 999px; z-index: 200; transition: transform .5s var(--ease); font-size: 14px; max-width: calc(100% - 32px); text-align: center; }
+    .toast.show { transform: translate(-50%, 0); }
+    @media (max-width: 960px) { .grid2 { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) {
+      .stats { grid-template-columns: 1fr 1fr; } .stats .stat:last-child { grid-column: 1 / -1; }
+      .stat .v { font-size: 32px; }
+      .bk { grid-template-columns: 1fr; gap: 10px; padding: 16px; }
+      .bk .time { font-size: 26px; display: flex; align-items: baseline; gap: 10px; } .bk .time small { margin: 0; }
+      .box { padding: 18px; }
+      .week td:first-child { font-size: 13px; }
+      .tog { font-size: 12px; padding: 8px 0; }
+      .tog.on::before { content: ''; }
+      .cd { min-height: 54px; font-size: 13px; }
+      .cd .bars i { width: 6px; height: 6px; }
+      .a-top .btn { padding: 9px 14px; }
+      .a-top .logo { font-size: 20px; white-space: nowrap; }
+      .a-top .btn-ghost { display: none; }
+      .tabs { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
+      .tab { padding: 10px 6px; font-size: 13px; }
+      .add-form { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<section class="login" id="login">
+  <form class="card" id="loginForm">
+    <span class="eyebrow" data-name>Beoncey Nails</span>
+    <h1>Espace gérante</h1>
+    <p>Gérez vos rendez-vous et vos disponibilités.</p>
+    <div class="field"><label for="pw">Mot de passe</label><input id="pw" type="password" autocomplete="current-password" required /></div>
+    <button class="btn btn-primary" type="submit">Se connecter</button>
+    <div class="error" id="loginError"></div>
+    <p id="demoHint" hidden style="margin-top:10px;font-size:13px">Mode démo : le mot de passe est <strong>demo</strong>.</p>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <header class="a-top">
+    <div class="container">
+      <a href="index.html" class="logo"><span class="logo-mark"></span><span data-name>Beoncey Nails</span></a>
+      <div style="display:flex;gap:8px">
+        <a href="index.html" class="btn btn-ghost btn-sm" target="_blank">Voir le site</a>
+        <button class="btn btn-soft btn-sm" id="logout">Déconnexion</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container a-wrap">
+    <div class="demo-banner" id="demoBanner" hidden>Mode démo : les données sont enregistrées dans ce navigateur. Branchez la base Upstash sur Vercel pour passer en réel.</div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="rdv">Rendez-vous</button>
+      <button class="tab" data-tab="dispo">Disponibilités</button>
+      <button class="tab" data-tab="add">+ Ajouter</button>
+    </nav>
+
+    <!-- RENDEZ-VOUS -->
+    <section class="pane" id="pane-rdv">
+      <div class="stats">
+        <div class="card stat"><div class="k">Aujourd’hui</div><div class="v" id="stToday">0</div></div>
+        <div class="card stat"><div class="k">7 prochains jours</div><div class="v" id="stWeek">0</div></div>
+        <div class="card stat"><div class="k">CA prévu (7 j)</div><div class="v" id="stCa">0</div></div>
+      </div>
+      <div class="pane-head">
+        <div><h2>Prochains rendez-vous</h2><p>Appelez ou écrivez à la cliente pour confirmer.</p></div>
+        <label style="font-size:14px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="showPast" /> Afficher les passés</label>
+      </div>
+      <div id="bookingList"></div>
+    </section>
+
+    <!-- DISPONIBILITÉS -->
+    <section class="pane" id="pane-dispo" hidden>
+      <div class="pane-head"><div><h2>Mes disponibilités</h2><p>Les clientes ne voient que les plages ouvertes (en vert).</p></div></div>
+      <div class="grid2">
+        <div class="card box">
+          <h3>Semaine type</h3>
+          <p>Selon ton emploi du temps d’école habituel. S’applique à toutes les semaines.</p>
+          <table class="week" id="weekTable"></table>
+        </div>
+        <div class="card box">
+          <h3>Jours particuliers</h3>
+          <p>Un cours en plus, un examen, un jour off ? Touche un jour pour l’ouvrir ou le fermer.</p>
+          <div class="cal-head">
+            <button class="icon-btn" id="calPrev" aria-label="Mois précédent">←</button>
+            <strong id="calTitle"></strong>
+            <button class="icon-btn" id="calNext" aria-label="Mois suivant">→</button>
+          </div>
+          <div class="cal" id="cal"></div>
+          <div class="legend" style="margin-top:12px"><span><i style="background:#8fbb9b;border-radius:3px"></i>Ouvert (matin · aprem · soir)</span><span><i style="background:var(--berry)"></i>Modifié ce jour-là</span></div>
+          <div class="editor" id="editor" hidden></div>
+        </div>
+      </div>
+      <div class="save-bar" id="saveBar"><span>Modifications non enregistrées</span><button class="btn btn-sm" id="saveBtn">Enregistrer</button></div>
+    </section>
+
+    <!-- AJOUTER -->
+    <section class="pane" id="pane-add" hidden>
+      <div class="pane-head"><div><h2>Ajouter un rendez-vous</h2><p>Pour une cliente qui t’a appelée : le créneau sera bloqué sur le site.</p></div></div>
+      <form class="card add-form form-grid" id="addForm">
+        <div class="field"><label for="aSvc">Prestation</label><select id="aSvc" required></select></div>
+        <div class="field"><label for="aDate">Date</label><input id="aDate" type="date" required /></div>
+        <div class="field full"><label for="aTime">Heure</label><select id="aTime" required><option value="">Choisir une date</option></select></div>
+        <div class="field"><label for="aName">Nom</label><input id="aName" required maxlength="80" /></div>
+        <div class="field"><label for="aPhone">Téléphone</label><input id="aPhone" type="tel" required maxlength="30" /></div>
+        <div class="field full"><label for="aAddress">Adresse</label><input id="aAddress" maxlength="200" /></div>
+        <div class="field full"><label for="aNote">Note</label><textarea id="aNote" maxlength="500"></textarea></div>
+        <div class="field full"><button class="btn btn-primary" type="submit">Ajouter le rendez-vous</button><div class="error" id="addError"></div></div>
+      </form>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="js/core.js"></script>
+<script src="js/store.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

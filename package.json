@@ -1,0 +1,7 @@
+{
+  "name": "onglerie-site",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Site vitrine + prise de rendez-vous pour une onglerie à domicile",
+  "engines": { "node": ">=20" }
+}
