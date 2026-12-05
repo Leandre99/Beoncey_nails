@@ -29,19 +29,27 @@
     minNoticeHours: 3,     // on ne peut pas réserver moins de 3h à l'avance
     maxDaysAhead: 45,      // réservation jusqu'à 45 jours
 
+    // photo = identifiant Unsplash (ou chemin local, ex. 'images/manucure.jpg')
     services: [
-      { id: 'manucure', name: 'Manucure classique', duration: 45, price: 5000,
-        desc: 'Limage, cuticules, soin des mains et vernis classique.' },
-      { id: 'semi', name: 'Semi-permanent mains', duration: 60, price: 8000,
-        desc: 'Tenue 2 à 3 semaines, brillance miroir, zéro éclat.' },
-      { id: 'gel', name: 'Pose gel / capsules', duration: 105, price: 15000,
-        desc: 'Allongement sur mesure, forme amande, carrée ou ballerine.' },
-      { id: 'pedicure', name: 'Pédicure beauté', duration: 60, price: 7000,
-        desc: 'Bain, gommage, soin des pieds et vernis au choix.' },
-      { id: 'duo', name: 'Duo mains & pieds', duration: 105, price: 13000,
-        desc: 'Semi-permanent mains + pédicure, le rituel complet.' },
-      { id: 'nailart', name: 'Nail art (supplément)', duration: 30, price: 2000,
-        desc: 'French, motifs, strass, chrome… à ajouter à une pose.' },
+      { id: 'manucure', name: 'Manucure', duration: 45, price: 5000,
+        desc: 'Soin des mains + vernis', photo: '1633955726992-2b7c0d2d2a69' },
+      { id: 'semi', name: 'Semi-permanent', duration: 60, price: 8000,
+        desc: 'Tient 2 à 3 semaines', photo: '1743617206507-447c78118622' },
+      { id: 'gel', name: 'Gel / Capsules', duration: 105, price: 15000,
+        desc: 'Ongles longs', photo: '1741886418585-80c813f05ddd' },
+      { id: 'pedicure', name: 'Pédicure', duration: 60, price: 7000,
+        desc: 'Soin des pieds + vernis', photo: '1656446154209-aa489759f0e3' },
+      { id: 'duo', name: 'Mains + Pieds', duration: 105, price: 13000,
+        desc: 'Le soin complet', photo: '1655720348723-c16f0519249d' },
+      { id: 'nailart', name: 'Nail art', duration: 30, price: 2000,
+        desc: 'Dessins, strass, french', photo: '1741885179307-403129e9d80b' },
+    ],
+
+    // Photos de la galerie (identifiants Unsplash ou chemins locaux)
+    gallery: [
+      '1655720360101-59ae4e315572', '1637851362556-46d07c374023', '1746791784434-76536c57f36d',
+      '1699726242532-c2c23a901e23', '1764662028086-e74ce491080e', '1741885178450-0105b9845d81',
+      '1646457414638-0a78d96b0672', '1747095502856-ce86ee935741',
     ],
   };
 
