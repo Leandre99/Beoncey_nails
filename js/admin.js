@@ -210,6 +210,7 @@
       `<option value="${x.time}" ${x.available ? '' : 'disabled'}>${Core.fmtTime(x.time)}${x.available ? '' : ' — déjà pris'}</option>`).join('')}</optgroup>`).join('');
     sel.innerHTML = '<option value="">Choisir l’heure</option>' + opts;
   }
+  $('#aPhone').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10); });
   $('#aSvc').addEventListener('change', fillTimes);
   $('#aDate').addEventListener('change', fillTimes);
   $('#addForm').addEventListener('submit', async (e) => {
@@ -223,7 +224,7 @@
     try {
       await call('add', { booking });
       toast('Rendez-vous ajouté ✓ Le créneau est bloqué sur le site.');
-      ['#aName', '#aPhone', '#aAddress', '#aNote'].forEach((s) => ($(s).value = ''));
+      ['#aName', '#aAddress', '#aNote'].forEach((s) => ($(s).value = '')); $('#aPhone').value = '01';
       await reload();
     } catch (err) { $('#addError').textContent = err.message; }
   });

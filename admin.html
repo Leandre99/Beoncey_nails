@@ -184,7 +184,7 @@
         <div class="field"><label for="aDate">Date</label><input id="aDate" type="date" required /></div>
         <div class="field full"><label for="aTime">Heure</label><select id="aTime" required><option value="">Choisir une date</option></select></div>
         <div class="field"><label for="aName">Nom</label><input id="aName" required maxlength="80" /></div>
-        <div class="field"><label for="aPhone">Téléphone</label><input id="aPhone" type="tel" required maxlength="30" /></div>
+        <div class="field"><label for="aPhone">Téléphone</label><input id="aPhone" type="tel" inputmode="numeric" pattern="[0-9]*" required maxlength="10" value="01" /></div>
         <div class="field full"><label for="aAddress">Adresse</label><input id="aAddress" maxlength="200" /></div>
         <div class="field full"><label for="aNote">Note</label><textarea id="aNote" maxlength="500"></textarea></div>
         <div class="field full"><button class="btn btn-primary" type="submit">Ajouter le rendez-vous</button><div class="error" id="addError"></div></div>

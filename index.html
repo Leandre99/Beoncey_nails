@@ -143,7 +143,7 @@
             <div class="bstep-title"><span class="n">4</span><h3>Vos infos</h3></div>
             <form id="bookForm" class="form-grid" novalidate>
               <div class="field"><label for="fName">Votre nom</label><input id="fName" name="name" autocomplete="name" required maxlength="80" placeholder="Ex. : Afi" /></div>
-              <div class="field"><label for="fPhone">Téléphone / WhatsApp</label><input id="fPhone" name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="30" placeholder="01 .. .. .. .." /></div>
+              <div class="field"><label for="fPhone">Téléphone / WhatsApp</label><input id="fPhone" name="phone" type="tel" autocomplete="tel" inputmode="numeric" pattern="[0-9]*" required maxlength="10" value="01" placeholder="01XXXXXXXX" /></div>
               <div class="field full"><label for="fAddress">Quartier / adresse</label><input id="fAddress" name="address" autocomplete="street-address" required maxlength="200" placeholder="Ex. : Fidjrossè, près de…" /></div>
               <div class="field full"><label for="fNote">Message (pas obligatoire)</label><input id="fNote" name="note" maxlength="500" placeholder="Couleur souhaitée…" /></div>
               <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />

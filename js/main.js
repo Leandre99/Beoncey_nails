@@ -143,7 +143,11 @@
   });
 
   const form = $('#bookForm');
-  const formValid = () => $('#fName').value.trim() && $('#fPhone').value.replace(/\D/g, '').length >= 8 && $('#fAddress').value.trim();
+  // Téléphone : chiffres uniquement, 10 chiffres, commence par 01 par défaut
+  const phone = $('#fPhone');
+  phone.addEventListener('input', () => { const v = phone.value.replace(/\D/g, '').slice(0, 10); if (v !== phone.value) phone.value = v; });
+  phone.addEventListener('focus', () => { if (!phone.value) phone.value = '01'; });
+  const formValid = () => $('#fName').value.trim() && phone.value.length === 10 && $('#fAddress').value.trim();
   form.addEventListener('input', update);
   form.addEventListener('submit', (e) => e.preventDefault());
 
@@ -206,7 +210,7 @@
       const s = svc();
       $('#modalText').innerHTML = `<strong>${esc(s.name)}</strong><br />${longDate(state.date)} à ${Core.fmtTime(state.time)}<br /><br />Je vous appelle bientôt pour confirmer.`;
       $('#modal').classList.add('open');
-      form.reset(); state.time = null; state.date = null;
+      form.reset(); phone.value = '01'; state.time = null; state.date = null;
     } catch (e) {
       err.textContent = e.message || 'Une erreur est survenue.';
     } finally {
