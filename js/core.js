@@ -11,8 +11,8 @@
     name: 'Beoncey Nails',
     tagline: 'Onglerie à domicile',
     city: 'Cotonou & environs',
-    phone: '+229 01 00 00 00 00',
-    whatsapp: '2290100000000', // sans le +, pour le lien wa.me
+    phone: '+229 01 97 61 06 55',
+    whatsapp: '2290197610655', // sans le +, pour le lien wa.me
     countryCode: '229',
     currency: 'FCFA',
     instagram: 'beoncey_nails',
