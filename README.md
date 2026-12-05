@@ -5,7 +5,7 @@ Site vitrine + prise de rendez-vous en ligne. Aucune étape de build : HTML/CSS/
 - `index.html` : le site public (prestations, palette, réservation)
 - `admin.html` : l'espace gérante (rdv, semaine type, jours particuliers, ajout d'un rdv pris par téléphone)
 - `js/core.js` : **le fichier à personnaliser** (nom, téléphone, Instagram, prestations, prix, durées, horaires des plages)
-- `images/hero.jpg` (facultatif) : une photo portrait remplace l'illustration de l'arche
+- Photos : gratuites (Unsplash), liées dans `css/style.css` (.arch-photo) et dans la section « En images » de `index.html`. À remplacer par les vraies photos de ses clientes et réalisations.
 
 ## Mode démo
 Tant qu'aucune base n'est branchée, le site fonctionne en **mode démo** : les réservations restent dans le navigateur.

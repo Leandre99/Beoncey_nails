@@ -113,7 +113,7 @@ h2 em, h1 em { font-style: italic; color: var(--rose-deep); font-weight: 400; }
   animation: archIn 1.4s var(--ease) both 0.2s;
 }
 @keyframes archIn { from { clip-path: inset(100% 0 0 0 round 999px 999px 28px 28px); } to { clip-path: inset(0 0 0 0 round 999px 999px 28px 28px); } }
-.arch-photo { position: absolute; inset: 0; background-image: url('../images/hero.jpg'); background-size: cover; background-position: center; z-index: 2; }
+.arch-photo { position: absolute; inset: 0; background-image: url('https://images.unsplash.com/photo-1739511833049-20e302074388?auto=format&fit=crop&q=80&w=900&h=1200'); background-position: center 30%; background-size: cover; background-position: center; z-index: 2; }
 .arch-art { position: absolute; inset: 0; display: grid; place-items: center; }
 .arch-art svg { width: 82%; height: auto; filter: drop-shadow(0 18px 24px rgba(110, 50, 55, 0.25)); }
 .flower { position: absolute; left: 2%; bottom: 6%; width: 38%; stroke: var(--berry); opacity: 0.55; z-index: 3; pointer-events: none; }
