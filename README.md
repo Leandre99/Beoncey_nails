@@ -23,3 +23,10 @@ Mot de passe admin démo : `demo`. Parfait pour une première présentation.
 - Un créneau toutes les 30 min, 30 min de trajet bloquées entre deux clientes
 - Réservation au moins 3h à l'avance, jusqu'à 45 jours
 - Un créneau pris disparaît pour tout le monde (verrou côté serveur contre les doubles réservations)
+
+## Hébergement sur Cloudflare Pages (gratuit, usage commercial autorisé)
+Le dossier `functions/` contient la même API au format Cloudflare Pages Functions (`/api/state`, `/api/book`, `/api/admin`).
+1. dash.cloudflare.com → **Workers & Pages → Create → Pages → Connect to Git** → dépôt `Beoncey_nails`.
+2. Réglages de build : Framework **None**, Build command **vide**, Build output directory **`/`**.
+3. **Settings → Variables and Secrets** (Production) : `KV_REST_API_URL`, `KV_REST_API_TOKEN` (depuis Upstash) et `ADMIN_PASSWORD`, puis redéployer.
+Le site est alors sur `xxx.pages.dev` ; un domaine perso (ex. beonceynails.com) s'ajoute dans **Custom domains**.
