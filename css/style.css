@@ -531,3 +531,6 @@ section { position: relative; }
   .mobile-cta { right: 12px; }
 }
 .wa-float.hide { opacity: 0; pointer-events: none; transform: scale(.6); }
+/* 4 prestations : 4 colonnes sur grand écran */
+@media (min-width: 1025px) { .services { grid-template-columns: repeat(4, 1fr); } .service-name { font-size: 26px; } }
+@media (min-width: 641px) and (max-width: 1024px) { .services { grid-template-columns: repeat(2, 1fr); } }
