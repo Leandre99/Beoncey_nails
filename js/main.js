@@ -351,14 +351,15 @@
 
   /* ---------- Qui suis-je + Avis ---------- */
   const nl = (t) => esc(t).replace(/\n+/g, '<br />');
-  const starsHtml = (n) => '<span class="stars" aria-label="' + n + ' sur 5">' + '★'.repeat(n) + '<i>' + '★'.repeat(5 - n) + '</i></span>';
-  function renderSite(s) {
+  const starsHtml = (n) => { n = Math.max(1, Math.min(5, Math.round(n) || 5)); return '<span class="stars" aria-label="' + n + ' sur 5">' + '★'.repeat(n) + '<i>' + '★'.repeat(5 - n) + '</i></span>'; };
+  (function renderSite(s) {
     const a = s.about || {};
     $('#moi').hidden = !(a.text || a.photo);
     $('#aboutName').textContent = a.name || CONFIG.name;
     $('#aboutText').innerHTML = nl(a.text || '');
     $('#aboutPhoto').style.backgroundImage = `url('${esc(img(a.photo || CONFIG.gallery[0], 700, 900))}')`;
-    const rv = s.reviews || [];
+    const rv = (s.reviews || []).filter((r) => r && r.name && r.text);
+    $("#avis").hidden = !rv.length;
     $('#reviews').innerHTML = rv.length ? rv.map((r) => `
       <figure class="review reveal in">
         ${r.photo ? `<div class="review-img" style="background-image:url('${esc(img(r.photo, 600, 450))}')"></div>` : ''}
@@ -368,32 +369,10 @@
           <figcaption>${esc(r.name)}</figcaption>
         </div>
       </figure>`).join('')
-      : '<p class="hint reviews-empty">Soyez la première à donner votre avis ✨</p>';
+      : "";
     $$('#moi .reveal').forEach((el) => io.observe(el));
-  }
-  Store.site().then(renderSite).catch(() => {});
-
-  let stars = 5;
-  const paintStars = () => $$('#starsPick button').forEach((b) => b.classList.toggle('on', Number(b.dataset.s) <= stars));
-  paintStars();
-  $('#starsPick').addEventListener('click', (e) => { const b = e.target.closest('[data-s]'); if (b) { stars = Number(b.dataset.s); paintStars(); } });
-  const closeReview = () => $('#reviewModal').classList.remove('open');
-  $('#reviewOpen').addEventListener('click', () => { $('#reviewError').textContent = ''; $('#reviewModal').classList.add('open'); setTimeout(() => $('#rName').focus(), 100); });
-  $('#reviewCancel').addEventListener('click', closeReview);
-  $('#reviewModal').addEventListener('click', (e) => { if (e.target.id === 'reviewModal') closeReview(); });
-  $('#reviewForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const btn = $('#reviewSend'); btn.disabled = true; $('#reviewError').textContent = '';
-    try {
-      await Store.review({ name: $('#rName').value.trim(), text: $('#rText').value.trim(), stars, website: $('#reviewForm .hp').value });
-      closeReview(); $('#reviewForm').reset(); stars = 5; paintStars();
-      $('#modalTitle').textContent = 'Merci beaucoup !';
-      $('#modalText').innerHTML = 'Votre avis sera affiché sur le site très bientôt 💕';
-      $('#modalWa').hidden = true;
-      $('#modal').classList.add('open');
-    } catch (err) { $('#reviewError').textContent = err.message; }
-    finally { btn.disabled = false; }
-  });
+  })({ about: CONFIG.about, reviews: CONFIG.reviews });
+  $$('[data-wa-review]').forEach((el) => { el.href = waLink('Bonjour ! Voici mon avis sur mon rendez-vous 💅 : '); el.target = '_blank'; el.rel = 'noopener'; });
 
   setInterval(load, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });

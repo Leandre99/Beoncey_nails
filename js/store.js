@@ -26,8 +26,6 @@
       saveProducts: async (list) => { d.products = clone(list); save(); },
       getOrders: async () => clone(d.orders).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
       putOrder: async (o) => put(d.orders, clone(o)),
-      getSite: async () => (d.site ? clone(d.site) : null),
-      saveSite: async (s) => { d.site = clone(s); save(); },
       newId: () => Math.random().toString(16).slice(2, 14).padEnd(12, '0'),
       withLock: (fn) => fn(),
     };
@@ -61,11 +59,6 @@
     },
     book: (payload) => (Store.mode === 'live' ? api('/api/book', payload) : demo('book', payload)),
     order: (payload) => (Store.mode === 'live' ? api('/api/order', payload) : demo('order', payload)),
-    review: (payload) => (Store.mode === 'live' ? api('/api/review', payload) : demo('review', payload)),
-    async site() {
-      if (Store.mode === null) await Store.state().catch(() => {});
-      return Store.mode === 'live' ? api('/api/site') : demo('site');
-    },
     async admin(action, data, pw) {
       if (Store.mode === null) await Store.state().catch(() => {});
       if (Store.mode === 'live') return api('/api/admin', { action, ...data }, pw);

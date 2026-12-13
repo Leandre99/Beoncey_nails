@@ -4,7 +4,7 @@
 import Core from '../../js/core.js';
 import Api from '../../js/api.js';
 
-const K = { schedule: 'onglerie:schedule', bookings: 'onglerie:bookings', lock: 'onglerie:lock', products: 'onglerie:products', orders: 'onglerie:orders', site: 'onglerie:site' };
+const K = { schedule: 'onglerie:schedule', bookings: 'onglerie:bookings', lock: 'onglerie:lock', products: 'onglerie:products', orders: 'onglerie:orders' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const json = (data, status = 200) =>
@@ -53,8 +53,6 @@ function makeDb(env) {
     async saveProducts(list) { await cmd('SET', K.products, JSON.stringify(list)); },
     async getOrders() { return (await hvals(K.orders)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)); },
     async putOrder(o) { await cmd('HSET', K.orders, o.id, JSON.stringify(o)); },
-    async getSite() { const raw = await cmd('GET', K.site); return raw ? JSON.parse(raw) : null; },
-    async saveSite(s) { await cmd('SET', K.site, JSON.stringify(s)); },
     newId() {
       const b = new Uint8Array(6);
       crypto.getRandomValues(b);

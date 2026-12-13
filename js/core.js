@@ -57,6 +57,15 @@
       '1699726242532-c2c23a901e23', '1764662028086-e74ce491080e', '1741885178450-0105b9845d81',
       '1646457414638-0a78d96b0672', '1747095502856-ce86ee935741',
     ],
+
+    // « Qui suis-je ? » — la section s'affiche dès que `text` est rempli.
+    // photo : chemin local (ex. 'images/moi.jpg'), lien https ou identifiant Unsplash.
+    about: { name: '', text: '', photo: '' },
+
+    // Avis de vraies clientes (recueillis après le service, avec leur accord).
+    // La section « Avis » s'affiche dès qu'il y en a au moins un.
+    // Exemple de format : { name: 'Prénom', stars: 5, text: 'Son message tel quel', photo: 'images/avis-1.jpg' }
+    reviews: [],
   };
 
   // Semaine type par défaut (0 = dimanche … 6 = samedi). Modifiable dans l'admin.

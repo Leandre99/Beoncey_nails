@@ -142,14 +142,14 @@
   </section>
 
   <!-- AVIS -->
-  <section class="section reviews-section" id="avis">
+  <section class="section reviews-section" id="avis" hidden>
     <div class="container">
       <div class="section-head center reveal">
         <span class="eyebrow">Avis</span>
         <h2>Elles <em>en parlent</em></h2>
       </div>
       <div class="reviews" id="reviews"></div>
-      <div class="reviews-cta"><button type="button" class="btn btn-soft btn-lg" id="reviewOpen">⭐ Laisser un avis</button></div>
+      <div class="reviews-cta"><a href="#" data-wa-review class="btn btn-soft btn-lg">⭐ Donner mon avis sur WhatsApp</a></div>
     </div>
   </section>
 
@@ -271,22 +271,6 @@
   </div>
 </div>
 
-<div class="modal" id="reviewModal" role="dialog" aria-modal="true" aria-labelledby="reviewTitle">
-  <form class="modal-box review-form" id="reviewForm" novalidate>
-    <h3 id="reviewTitle">Votre avis</h3>
-    <div class="stars-pick" id="starsPick" role="radiogroup" aria-label="Note">
-      <button type="button" data-s="1" aria-label="1 étoile">★</button><button type="button" data-s="2" aria-label="2 étoiles">★</button><button type="button" data-s="3" aria-label="3 étoiles">★</button><button type="button" data-s="4" aria-label="4 étoiles">★</button><button type="button" data-s="5" aria-label="5 étoiles">★</button>
-    </div>
-    <div class="field"><label for="rName">Votre prénom</label><input id="rName" maxlength="40" autocomplete="given-name" placeholder="Ex. : Afi" /></div>
-    <div class="field"><label for="rText">Votre message</label><textarea id="rText" maxlength="400" placeholder="Comment s’est passé votre rendez-vous ?"></textarea></div>
-    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
-    <div class="error" id="reviewError" role="alert"></div>
-    <div class="modal-actions">
-      <button type="button" class="btn btn-ghost" id="reviewCancel">Fermer</button>
-      <button type="submit" class="btn btn-primary" id="reviewSend">Envoyer</button>
-    </div>
-  </form>
-</div>
 
 <script src="js/core.js"></script>
 <script src="js/api.js"></script>
