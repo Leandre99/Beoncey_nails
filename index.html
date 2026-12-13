@@ -128,6 +128,31 @@
     </div>
   </section>
 
+  <!-- QUI SUIS-JE (rempli depuis l'espace gérante) -->
+  <section class="section about-section" id="moi" hidden>
+    <div class="container about">
+      <div class="about-visual reveal"><div class="about-photo" id="aboutPhoto"></div><span class="about-sign">💅</span></div>
+      <div class="about-txt reveal">
+        <span class="eyebrow">Qui suis-je ?</span>
+        <h2>Moi, c’est <em id="aboutName"></em></h2>
+        <p class="about-text" id="aboutText"></p>
+        <a href="#reserver" class="btn btn-primary btn-lg">Réserver avec moi</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- AVIS -->
+  <section class="section reviews-section" id="avis">
+    <div class="container">
+      <div class="section-head center reveal">
+        <span class="eyebrow">Avis</span>
+        <h2>Elles <em>en parlent</em></h2>
+      </div>
+      <div class="reviews" id="reviews"></div>
+      <div class="reviews-cta"><button type="button" class="btn btn-soft btn-lg" id="reviewOpen">⭐ Laisser un avis</button></div>
+    </div>
+  </section>
+
   <!-- COMMENT ÇA MARCHE -->
   <section class="section how-section">
     <div class="container">
@@ -244,6 +269,23 @@
       <button class="btn btn-primary" id="modalClose">OK</button>
     </div>
   </div>
+</div>
+
+<div class="modal" id="reviewModal" role="dialog" aria-modal="true" aria-labelledby="reviewTitle">
+  <form class="modal-box review-form" id="reviewForm" novalidate>
+    <h3 id="reviewTitle">Votre avis</h3>
+    <div class="stars-pick" id="starsPick" role="radiogroup" aria-label="Note">
+      <button type="button" data-s="1" aria-label="1 étoile">★</button><button type="button" data-s="2" aria-label="2 étoiles">★</button><button type="button" data-s="3" aria-label="3 étoiles">★</button><button type="button" data-s="4" aria-label="4 étoiles">★</button><button type="button" data-s="5" aria-label="5 étoiles">★</button>
+    </div>
+    <div class="field"><label for="rName">Votre prénom</label><input id="rName" maxlength="40" autocomplete="given-name" placeholder="Ex. : Afi" /></div>
+    <div class="field"><label for="rText">Votre message</label><textarea id="rText" maxlength="400" placeholder="Comment s’est passé votre rendez-vous ?"></textarea></div>
+    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+    <div class="error" id="reviewError" role="alert"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" id="reviewCancel">Fermer</button>
+      <button type="submit" class="btn btn-primary" id="reviewSend">Envoyer</button>
+    </div>
+  </form>
 </div>
 
 <script src="js/core.js"></script>

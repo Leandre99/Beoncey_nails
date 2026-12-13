@@ -6,7 +6,7 @@ const Api = require('../../js/api.js');
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-const K = { schedule: 'onglerie:schedule', bookings: 'onglerie:bookings', lock: 'onglerie:lock', products: 'onglerie:products', orders: 'onglerie:orders' };
+const K = { schedule: 'onglerie:schedule', bookings: 'onglerie:bookings', lock: 'onglerie:lock', products: 'onglerie:products', orders: 'onglerie:orders', site: 'onglerie:site' };
 
 const configured = () => !!(URL_ && TOKEN);
 
@@ -46,6 +46,8 @@ const db = {
   async saveProducts(list) { await cmd('SET', K.products, JSON.stringify(list)); },
   async getOrders() { return (await hvals(K.orders)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)); },
   async putOrder(o) { await cmd('HSET', K.orders, o.id, JSON.stringify(o)); },
+  async getSite() { const raw = await cmd('GET', K.site); return raw ? JSON.parse(raw) : null; },
+  async saveSite(s) { await cmd('SET', K.site, JSON.stringify(s)); },
   newId: () => crypto.randomBytes(6).toString('hex'),
 
   // Verrou court : empêche deux personnes de prendre le même créneau / le dernier produit au même instant.

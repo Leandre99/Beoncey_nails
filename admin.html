@@ -106,6 +106,15 @@
     .pc .stk button { flex: none; width: 40px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font-size: 20px; }
     .pc .row-acts { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
     .pc .chk { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+    .pick-photo { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; flex-direction: row !important; }
+    .pp-prev { width: 84px; height: 84px; border-radius: 16px; background: var(--cream) center / cover; border: 1px dashed var(--line); flex: none; }
+    .pp-prev.round { width: 110px; height: 130px; border-radius: 999px 999px 18px 18px; }
+    .pick-photo label.btn { cursor: pointer; }
+    .rv { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+    .rv .th { width: 56px; height: 56px; border-radius: 12px; background: var(--blush) center / cover; display: grid; place-items: center; font-size: 22px; }
+    .rv .t { font-size: 14.5px; } .rv .t b { font-weight: 500; } .rv .t .s { color: #d9a441; letter-spacing: 2px; }
+    .rv .a { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    @media (max-width: 640px) { .rv { grid-template-columns: 48px 1fr; } .rv .th { width: 48px; height: 48px; } .rv .a { grid-column: 1 / -1; justify-content: flex-start; } }
     @media (max-width: 960px) { .grid2 { grid-template-columns: 1fr; } }
     @media (max-width: 640px) {
       .stats { grid-template-columns: 1fr 1fr; } .stats .stat:last-child { grid-column: 1 / -1; }
@@ -122,7 +131,7 @@
       .a-top .logo { font-size: 20px; white-space: nowrap; }
       .a-top .btn-ghost { display: none; }
       .tabs { width: 100%; display: grid; grid-template-columns: repeat(6, 1fr); border-radius: 22px; }
-      .tabs .tab { grid-column: span 2; } .tabs .tab:nth-child(n+4) { grid-column: span 3; }
+      .tabs .tab { grid-column: span 2; }
       .od { grid-template-columns: 1fr; padding: 16px; } .od .total { text-align: left; }
       .tab { padding: 10px 6px; font-size: 13px; }
       .add-form { padding: 20px; }
@@ -161,8 +170,49 @@
       <button class="tab" data-tab="cmd">Commandes <span class="pill" id="cmdCount" hidden></span></button>
       <button class="tab" data-tab="shop">Produits</button>
       <button class="tab" data-tab="dispo">Disponibilités</button>
+      <button class="tab" data-tab="site">Avis &amp; profil <span class="pill" id="revCount" hidden></span></button>
       <button class="tab" data-tab="add">+ Ajouter</button>
     </nav>
+
+    <!-- AVIS & PROFIL -->
+    <section class="pane" id="pane-site" hidden>
+      <div class="pane-head"><div><h2>Avis &amp; profil</h2><p>Ce que les clientes voient dans « Qui suis-je ? » et « Avis ».</p></div></div>
+      <div class="grid2">
+        <form class="card box" id="aboutForm">
+          <h3>Qui suis-je ?</h3>
+          <p>Ta photo et quelques phrases sur toi. La section apparaît sur le site dès qu’elle est remplie.</p>
+          <div class="pick-photo">
+            <div class="pp-prev round" id="aboutPrev"></div>
+            <label class="btn btn-soft btn-sm">📷 Choisir ma photo<input type="file" accept="image/*" id="aboutFile" hidden /></label>
+          </div>
+          <div class="field" style="margin-top:14px"><label for="abName">Ton prénom</label><input id="abName" maxlength="60" placeholder="Ex. : Beoncey" /></div>
+          <div class="field" style="margin-top:12px"><label for="abText">Ton texte</label><textarea id="abText" maxlength="700" rows="6" placeholder="Ex. : Étudiante et passionnée d’ongles, je viens chez vous avec tout mon matériel propre…"></textarea></div>
+          <button class="btn btn-primary" type="submit" style="margin-top:14px">Enregistrer</button>
+        </form>
+        <div>
+          <div class="card box" style="margin-bottom:22px">
+            <h3>Avis à valider</h3>
+            <p>Laissés par des clientes sur le site. Rien n’est affiché sans ton accord.</p>
+            <div id="pendingList"></div>
+          </div>
+          <form class="card box" id="revForm">
+            <h3>Ajouter un avis reçu</h3>
+            <p>Un compliment reçu sur WhatsApp ? Ajoute-le ici (avec son accord).</p>
+            <div class="form-grid">
+              <div class="field"><label for="rvName">Prénom</label><input id="rvName" maxlength="40" /></div>
+              <div class="field"><label for="rvStars">Note</label><select id="rvStars"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select></div>
+              <div class="field full"><label for="rvText">Message</label><textarea id="rvText" maxlength="400" rows="3"></textarea></div>
+              <div class="field full pick-photo"><div class="pp-prev" id="rvPrev"></div><label class="btn btn-soft btn-sm">📷 Photo des ongles (facultatif)<input type="file" accept="image/*" id="rvFile" hidden /></label></div>
+              <div class="field full"><button class="btn btn-primary" type="submit">Publier l’avis</button></div>
+            </div>
+          </form>
+        </div>
+      </div>
+      <div class="card box" style="margin-top:22px">
+        <h3>Avis publiés</h3>
+        <div id="publishedList"></div>
+      </div>
+    </section>
 
     <!-- COMMANDES -->
     <section class="pane" id="pane-cmd" hidden>

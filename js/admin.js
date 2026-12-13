@@ -31,6 +31,7 @@
     data = res; draft = JSON.parse(JSON.stringify(res.schedule)); dirty = false;
     $('#login').hidden = true; $('#app').hidden = false;
     $('#demoBanner').hidden = Store.mode !== 'demo';
+    fillAbout();
     renderAll();
   }
   $('#loginForm').addEventListener('submit', async (e) => {
@@ -42,7 +43,7 @@
   if (pw) login(pw).catch(() => sessionStorage.removeItem('onglerie-pw'));
 
   async function reload() {
-    const res = await call('load');
+    const res = await call('load', { light: true });
     data.bookings = res.bookings; data.orders = res.orders || [];
     if (!productsDirty()) data.products = res.products || [];
     if (!dirty) { data.schedule = res.schedule; draft = JSON.parse(JSON.stringify(res.schedule)); }
@@ -55,7 +56,87 @@
     $$('.pane').forEach((p) => (p.hidden = p.id !== 'pane-' + t.dataset.tab));
   }));
 
-  function renderAll() { renderBookings(); renderOrders(); if (!productsDirty()) renderProducts(); renderWeek(); renderCal(); renderEditor(); updateSaveBar(); fillTimes(); }
+  /* ---------- Avis & profil ---------- */
+  const photoUrl = (p) => (!p ? '' : /^\d+-[0-9a-f]+$/.test(p) ? `https://images.unsplash.com/photo-${p}?auto=format&fit=crop&q=70&w=300` : p);
+  // Réduit une photo du téléphone (JPEG) pour qu'elle reste légère
+  function shrink(file, max, quality) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file), im = new Image();
+      im.onload = () => {
+        const k = Math.min(1, max / Math.max(im.width, im.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        let q = quality, out = c.toDataURL('image/jpeg', q);
+        while (out.length > (max > 600 ? 250000 : 115000) && q > 0.4) { q -= 0.1; out = c.toDataURL('image/jpeg', q); }
+        resolve(out);
+      };
+      im.onerror = () => reject(new Error('Image illisible.'));
+      im.src = url;
+    });
+  }
+  let aboutPhoto = '', revPhoto = '';
+  function fillAbout() {
+    const a = (data.site && data.site.about) || {};
+    aboutPhoto = a.photo || '';
+    $('#abName').value = a.name || ''; $('#abText').value = a.text || '';
+    $('#aboutPrev').style.backgroundImage = aboutPhoto ? `url('${photoUrl(aboutPhoto)}')` : '';
+  }
+  function renderReviews() {
+    const rv = (data.site && data.site.reviews) || [];
+    const pend = rv.filter((r) => !r.approved), pub = rv.filter((r) => r.approved);
+    $('#revCount').hidden = !pend.length; $('#revCount').textContent = pend.length;
+    const row = (r) => `<div class="rv">
+      <div class="th" style="${r.photo ? `background-image:url('${esc(photoUrl(r.photo))}')` : ''}">${r.photo ? '' : '💬'}</div>
+      <div class="t"><b>${esc(r.name)}</b> <span class="s">${'★'.repeat(r.stars)}</span><br />${esc(r.text)}</div>
+      <div class="a">${r.approved ? '' : `<button class="btn btn-ok btn-sm" data-approve="${esc(r.id)}">✓ Publier</button>`}<button class="btn btn-danger btn-sm" data-delrev="${esc(r.id)}">Supprimer</button></div>
+    </div>`;
+    $('#pendingList').innerHTML = pend.length ? pend.map(row).join('') : '<p class="hint" style="margin:0">Aucun avis en attente.</p>';
+    $('#publishedList').innerHTML = pub.length ? pub.map(row).join('') : '<p class="hint" style="margin:0">Aucun avis publié pour l’instant.</p>';
+  }
+  async function siteAction(action, payload, msg) {
+    const res = await call(action, payload);
+    data.site = res.site; renderReviews(); toast(msg);
+    return res;
+  }
+  $('#aboutFile').addEventListener('change', async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try { aboutPhoto = await shrink(f, 900, 0.82); $('#aboutPrev').style.backgroundImage = `url('${aboutPhoto}')`; }
+    catch (err) { toast(err.message); }
+    e.target.value = '';
+  });
+  $('#aboutForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('[type="submit"]'); btn.disabled = true;
+    try { await siteAction('saveAbout', { about: { name: $('#abName').value, text: $('#abText').value, photo: aboutPhoto } }, 'Profil enregistré ✓ Le site est à jour.'); fillAbout(); }
+    catch (err) { toast(err.message); }
+    finally { btn.disabled = false; }
+  });
+  $('#rvFile').addEventListener('change', async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try { revPhoto = await shrink(f, 600, 0.78); $('#rvPrev').style.backgroundImage = `url('${revPhoto}')`; }
+    catch (err) { toast(err.message); }
+    e.target.value = '';
+  });
+  $('#revForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const review = { name: $('#rvName').value, text: $('#rvText').value, stars: Number($('#rvStars').value), photo: revPhoto };
+    if (!review.name.trim() || !review.text.trim()) { toast('Mets le prénom et le message.'); return; }
+    try {
+      await siteAction('addReview', { review }, 'Avis publié ✓');
+      e.target.reset(); revPhoto = ''; $('#rvPrev').style.backgroundImage = '';
+    } catch (err) { toast(err.message); }
+  });
+  $('#pane-site').addEventListener('click', async (e) => {
+    const ap = e.target.closest('[data-approve]'), del = e.target.closest('[data-delrev]');
+    try {
+      if (ap) await siteAction('approveReview', { id: ap.dataset.approve }, 'Avis publié sur le site ✓');
+      if (del && confirm('Supprimer cet avis ?')) await siteAction('deleteReview', { id: del.dataset.delrev }, 'Avis supprimé.');
+    } catch (err) { toast(err.message); }
+  });
+
+  function renderAll() { renderReviews(); renderBookings(); renderOrders(); if (!productsDirty()) renderProducts(); renderWeek(); renderCal(); renderEditor(); updateSaveBar(); fillTimes(); }
 
   /* ---------- Commandes (boutique) ---------- */
   const ST = { attente: 'À payer', payee: 'Payée', livree: 'Livrée', annulee: 'Annulée' };

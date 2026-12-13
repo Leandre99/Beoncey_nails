@@ -620,3 +620,43 @@ section { position: relative; }
   .badge-soon { top: 8px; left: 8px; font-size: 10px; padding: 4px 10px; }
   .modal-actions .btn { flex: 1 1 100%; }
 }
+
+/* =====================================================================
+   QUI SUIS-JE + AVIS
+   ===================================================================== */
+.about-section { background: var(--paper); }
+.about { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: clamp(32px, 6vw, 90px); align-items: center; }
+.about-visual { position: relative; max-width: 440px; width: 100%; justify-self: center; }
+.about-photo { aspect-ratio: 4 / 5; border-radius: 999px 999px 28px 28px; background: var(--blush) center / cover; box-shadow: var(--shadow); border: 8px solid #fff; }
+.about-sign { position: absolute; right: -6px; bottom: 30px; width: 74px; height: 74px; border-radius: 50%; background: var(--rose); display: grid; place-items: center; font-size: 32px; box-shadow: var(--shadow); border: 5px solid #fff; }
+.about-txt { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
+.about-text { font-size: 19px; line-height: 1.75; color: var(--ink); margin: 0; }
+
+.reviews-section { background: var(--cream); }
+.reviews { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: start; }
+.review { margin: 0; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.review-img { aspect-ratio: 4 / 3; background: var(--blush) center / cover; }
+.review-body { padding: 22px 24px 24px; display: flex; flex-direction: column; gap: 10px; }
+.stars { color: #d9a441; font-size: 20px; letter-spacing: 3px; }
+.stars i { font-style: normal; color: #e9dfd9; }
+.review blockquote { margin: 0; font-family: var(--serif); font-size: 22px; line-height: 1.35; font-style: italic; }
+.review figcaption { font-size: 14px; letter-spacing: .12em; text-transform: uppercase; color: var(--berry); }
+.reviews-empty { text-align: center; grid-column: 1 / -1; font-size: 17px; }
+.reviews-cta { display: flex; justify-content: center; margin-top: 34px; }
+.review-form { text-align: left; display: flex; flex-direction: column; gap: 14px; }
+.review-form h3 { text-align: center; margin-bottom: 0; }
+.stars-pick { display: flex; justify-content: center; gap: 6px; }
+.stars-pick button { border: 0; background: none; font-size: 40px; line-height: 1; color: #e9dfd9; padding: 2px; transition: transform .2s, color .2s; }
+.stars-pick button.on { color: #d9a441; }
+.stars-pick button:hover { transform: scale(1.15); }
+.review-form .error { margin: 0; }
+
+@media (max-width: 1024px) { .reviews { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 760px) {
+  .about { grid-template-columns: 1fr; text-align: center; }
+  .about-txt { align-items: center; }
+  .about-visual { max-width: 300px; }
+  .about-text { font-size: 17px; }
+  .reviews { grid-template-columns: 1fr; }
+  .review blockquote { font-size: 20px; }
+}
