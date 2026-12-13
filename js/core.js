@@ -43,7 +43,7 @@
       { id: 'nailart', cat: 'mains', name: 'Permanent nail art', duration: 120, price: null, priceLabel: 'Selon le modèle',
         desc: 'Dessins, strass… prix selon le modèle', photo: '1741885179307-403129e9d80b' },
       { id: 'pieds', cat: 'pieds', name: 'Pieds : permanent', duration: 45, price: 2000,
-        desc: 'Sans capsules', photo: '1664643411326-6c589531be3c' },
+        desc: 'Sans capsules', photo: 'https://images.pexels.com/photos/17056220/pexels-photo-17056220.jpeg?auto=compress&cs=tinysrgb&w=800' },
       { id: 'pieds-capsule', cat: 'pieds', name: 'Pieds + capsules', duration: 60, price: 3000,
         desc: 'Avec capsules', photo: '1785545334862-7f2b0e099e78' },
       { id: 'pedicure', cat: 'pieds', name: 'Pédicure complète', duration: 60, price: null, comingSoon: true,
