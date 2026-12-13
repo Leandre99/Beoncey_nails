@@ -14,7 +14,7 @@
   $$('[data-name]').forEach((el) => (el.textContent = CONFIG.name));
 
   let pw = sessionStorage.getItem('onglerie-pw') || '';
-  let data = { schedule: null, bookings: [] };
+  let data = { schedule: null, bookings: [], products: [], orders: [] };
   let draft = null; // planning en cours d'édition
   let dirty = false;
 
@@ -43,7 +43,8 @@
 
   async function reload() {
     const res = await call('load');
-    data.bookings = res.bookings;
+    data.bookings = res.bookings; data.orders = res.orders || [];
+    if (!productsDirty()) data.products = res.products || [];
     if (!dirty) { data.schedule = res.schedule; draft = JSON.parse(JSON.stringify(res.schedule)); }
     renderAll();
   }
@@ -54,7 +55,122 @@
     $$('.pane').forEach((p) => (p.hidden = p.id !== 'pane-' + t.dataset.tab));
   }));
 
-  function renderAll() { renderBookings(); renderWeek(); renderCal(); renderEditor(); updateSaveBar(); fillTimes(); }
+  function renderAll() { renderBookings(); renderOrders(); if (!productsDirty()) renderProducts(); renderWeek(); renderCal(); renderEditor(); updateSaveBar(); fillTimes(); }
+
+  /* ---------- Commandes (boutique) ---------- */
+  const ST = { attente: 'À payer', payee: 'Payée', livree: 'Livrée', annulee: 'Annulée' };
+  const waNum = (phone) => { const tel = String(phone).replace(/[^\d+]/g, ''); return tel.startsWith('+') ? tel.slice(1) : CONFIG.countryCode + tel; };
+  const when = (iso) => new Intl.DateTimeFormat('fr-FR', { timeZone: CONFIG.timezone, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+  $('#showDone').addEventListener('change', renderOrders);
+  function renderOrders() {
+    const todo = data.orders.filter((o) => o.status === 'attente' || o.status === 'payee');
+    $('#cmdCount').hidden = !todo.length; $('#cmdCount').textContent = todo.length;
+    const list = $('#showDone').checked ? data.orders : todo;
+    if (!list.length) { $('#orderList').innerHTML = '<div class="card empty">Aucune commande à traiter 🛍️</div>'; return; }
+    $('#orderList').innerHTML = list.map((o) => {
+      const tel = String(o.phone).replace(/[^\d+]/g, '');
+      const msg = `Bonjour ${o.name}, c'est ${CONFIG.name} 💅 Merci pour votre commande ${o.id} (${Core.money(o.total)}).`;
+      return `<div class="card od">
+        <div>
+          <div class="code">${esc(o.id)} <span class="st st-${esc(o.status)}">${ST[o.status] || esc(o.status)}</span></div>
+          <div class="when">${when(o.createdAt)}</div>
+          <div class="items">${o.items.map((i) => `${i.qty} × ${esc(i.name)}`).join('<br />')}</div>
+          <div style="font-weight:500;margin-top:8px">${esc(o.name)}</div>
+          <div class="info" style="display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:4px;font-size:14px;color:var(--muted)">
+            <a style="text-decoration:underline" href="tel:${esc(tel)}">${esc(o.phone)}</a>
+            <a style="text-decoration:underline" href="https://wa.me/${esc(waNum(o.phone))}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp</a>
+            <span>${o.delivery === 'livraison' ? `🛵 Livraison : <a style="text-decoration:underline" href="https://maps.google.com/?q=${encodeURIComponent(o.address)}" target="_blank" rel="noopener">${esc(o.address)}</a>` : '💅 À son rendez-vous'}</span>
+          </div>
+        </div>
+        <div class="total">${Core.money(o.total)}${o.fee ? `<div class="when">dont livraison ${Core.money(o.fee)}</div>` : ''}</div>
+        ${o.status === 'annulee' || o.status === 'livree' ? '' : `<div class="acts">
+          ${o.status === 'attente' ? `<button class="btn btn-ok btn-sm" data-st="payee" data-id="${esc(o.id)}">✓ Payée (MoMo reçu)</button>` : ''}
+          <button class="btn btn-ok btn-sm" data-st="livree" data-id="${esc(o.id)}">✓ Livrée</button>
+          <button class="btn btn-danger btn-sm" data-st="annulee" data-id="${esc(o.id)}">Annuler</button>
+        </div>`}
+      </div>`;
+    }).join('');
+  }
+  $('#orderList').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-st]'); if (!b) return;
+    if (b.dataset.st === 'annulee' && !confirm(`Annuler la commande ${b.dataset.id} ? Les produits seront remis en stock.`)) return;
+    try {
+      const res = await call('orderStatus', { id: b.dataset.id, status: b.dataset.st });
+      toast(b.dataset.st === 'annulee' ? 'Commande annulée, stock remis ✓' : 'Commande mise à jour ✓');
+      if (!productsDirty()) data.products = res.products;
+      await reload();
+    } catch (err) { toast(err.message); }
+  });
+
+  /* ---------- Produits ---------- */
+  const pImg = (p) => (/^[\d]+-[\w]+$/.test(p) ? `https://images.unsplash.com/photo-${p}?auto=format&fit=crop&q=70&w=600&h=300` : p);
+  const productsDirty = () => $$('#productList form.dirty').length > 0;
+  function productForm(p) {
+    const isNew = !p.id;
+    return `<div class="card pc" data-pid="${esc(p.id || '')}">
+      <div class="ph-top" style="background-image:url('${esc(pImg(p.photo || CONFIG.gallery[0]))}')">
+        <span class="stock-tag">${!p.price ? 'Bientôt (pas de prix)' : p.stock > 0 ? `${p.stock} en stock` : 'Épuisé'}</span>
+      </div>
+      <form novalidate>
+        <div class="field full"><label>Nom</label><input name="name" maxlength="60" value="${esc(p.name)}" required /></div>
+        <div class="field"><label>Prix (F)</label><input name="price" type="number" inputmode="numeric" min="0" step="100" value="${p.price || ''}" placeholder="0" /></div>
+        <div class="field"><label>Stock</label><div class="stk"><button type="button" data-step="-1">−</button><input name="stock" type="number" inputmode="numeric" min="0" value="${p.stock || 0}" /><button type="button" data-step="1">+</button></div></div>
+        <div class="field full"><label>Petite description</label><input name="desc" maxlength="120" value="${esc(p.desc)}" /></div>
+        <div class="field full"><label>Photo (lien, pas obligatoire)</label><input name="photo" maxlength="400" value="${esc(p.photo)}" placeholder="https://…" /></div>
+        <div class="row-acts">
+          <label class="chk"><input type="checkbox" name="active" ${p.active || isNew ? 'checked' : ''} /> Visible sur le site</label>
+          <span style="display:flex;gap:8px">
+            ${isNew ? '' : '<button type="button" class="btn btn-danger btn-sm" data-del>Supprimer</button>'}
+            <button type="submit" class="btn btn-primary btn-sm">Enregistrer</button>
+          </span>
+        </div>
+      </form>
+    </div>`;
+  }
+  function renderProducts() {
+    $('#productList').innerHTML = data.products.length ? data.products.map(productForm).join('') : '<div class="card empty">Aucun produit. Touche « + Nouveau produit ».</div>';
+  }
+  $('#newProduct').addEventListener('click', () => {
+    if ($('#productList .pc[data-pid=""]')) return;
+    if (!data.products.length) $('#productList').innerHTML = '';
+    $('#productList').insertAdjacentHTML('afterbegin', productForm({ id: '', name: '', desc: '', photo: '', price: 0, stock: 0, active: true }));
+    $('#productList .pc input[name="name"]').focus();
+  });
+  $('#productList').addEventListener('input', (e) => { const f = e.target.closest('form'); if (f) f.classList.add('dirty'); });
+  $('#productList').addEventListener('click', async (e) => {
+    const step = e.target.closest('[data-step]');
+    if (step) {
+      const f = step.closest('form'), inp = f.elements.stock;
+      inp.value = Math.max(0, (parseInt(inp.value, 10) || 0) + Number(step.dataset.step));
+      f.classList.add('dirty'); return;
+    }
+    const del = e.target.closest('[data-del]');
+    if (del) {
+      const card = del.closest('.pc');
+      const p = data.products.find((x) => x.id === card.dataset.pid);
+      if (!confirm(`Supprimer « ${p ? p.name : 'ce produit'} » de la boutique ?`)) return;
+      try { const res = await call('deleteProduct', { id: card.dataset.pid }); data.products = res.products; renderProducts(); toast('Produit supprimé.'); }
+      catch (err) { toast(err.message); }
+    }
+  });
+  $('#productList').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target, card = f.closest('.pc'), el = f.elements;
+    const product = {
+      id: card.dataset.pid || undefined, name: el.name.value.trim(), desc: el.desc.value.trim(), photo: el.photo.value.trim(),
+      price: parseInt(el.price.value, 10) || 0, stock: parseInt(el.stock.value, 10) || 0, active: el.active.checked,
+    };
+    if (!product.name) { toast('Donne un nom au produit.'); return; }
+    const btn = f.querySelector('[type="submit"]'); btn.disabled = true;
+    try {
+      const res = await call('saveProduct', { product });
+      f.classList.remove('dirty');
+      data.products = res.products;
+      if (!productsDirty()) renderProducts();
+      toast('Produit enregistré ✓ Le site est à jour.');
+    } catch (err) { toast(err.message); }
+    finally { btn.disabled = false; }
+  });
 
   /* ---------- Rendez-vous ---------- */
   $('#showPast').addEventListener('change', renderBookings);
@@ -81,7 +197,7 @@
             <div class="time">${Core.fmtTime(b.time)}<small>→ ${Core.fmtTime(end)}</small></div>
             <div>
               <div class="who">${esc(b.name)}${b.source === 'téléphone' ? '<span class="tag">ajouté par toi</span>' : '<span class="tag">site</span>'}</div>
-              <div class="svc">${esc(b.serviceName)} · ${Core.money(b.price || 0)}</div>
+              <div class="svc">${esc(b.serviceName)} · ${b.price ? Core.money(b.price) : 'prix selon modèle'}</div>
               <div class="info">
                 <a href="tel:${esc(tel)}">${esc(b.phone)}</a>
                 <a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>
@@ -199,7 +315,7 @@
   addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
   /* ---------- Ajouter un rdv ---------- */
-  $('#aSvc').innerHTML = CONFIG.services.map((s) => `<option value="${s.id}">${esc(s.name)} — ${s.duration} min · ${Core.money(s.price)}</option>`).join('');
+  $('#aSvc').innerHTML = Core.bookable().map((s) => `<option value="${s.id}">${esc(s.name)} — ${s.duration} min · ${esc(Core.priceText(s))}</option>`).join('');
   $('#aDate').min = today; $('#aDate').value = today;
   function fillTimes() {
     const date = $('#aDate').value, s = Core.getService($('#aSvc').value);

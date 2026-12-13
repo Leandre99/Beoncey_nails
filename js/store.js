@@ -1,16 +1,40 @@
 /*
  * store.js — parle à /api. Si l'API n'est pas joignable (fichier ouvert en local,
- * ou base de données pas encore branchée sur Vercel), bascule en MODE DÉMO :
- * tout est enregistré dans le navigateur (localStorage). Mot de passe admin démo : "demo".
+ * ou base de données pas encore branchée), bascule en MODE DÉMO :
+ * tout est enregistré dans le navigateur (localStorage), avec la même logique (js/api.js).
+ * Mot de passe admin démo : "demo".
  */
 (function () {
   const LS = 'onglerie-demo-v1';
-  const demoLoad = () => {
-    try { const d = JSON.parse(localStorage.getItem(LS)); if (d && d.schedule) return d; } catch (e) {}
-    return { schedule: JSON.parse(JSON.stringify(Core.DEFAULT_SCHEDULE)), bookings: [] };
-  };
-  const demoSave = (d) => localStorage.setItem(LS, JSON.stringify(d));
-  const rid = () => Math.random().toString(16).slice(2, 14);
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+
+  function demoDb() {
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem(LS)); } catch (e) {}
+    if (!d || !d.schedule) d = { schedule: clone(Core.DEFAULT_SCHEDULE), bookings: [] };
+    if (!d.products) d.products = clone(Core.DEFAULT_PRODUCTS);
+    if (!d.orders) d.orders = [];
+    const save = () => localStorage.setItem(LS, JSON.stringify(d));
+    const put = (list, x) => { const i = list.findIndex((y) => y.id === x.id); if (i >= 0) list[i] = x; else list.push(x); save(); };
+    return {
+      getSchedule: async () => clone(d.schedule),
+      saveSchedule: async (s) => { d.schedule = Core.sanitizeSchedule(s); save(); },
+      getBookings: async () => clone(d.bookings).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)),
+      putBooking: async (b) => put(d.bookings, b),
+      deleteBooking: async (id) => { d.bookings = d.bookings.filter((b) => b.id !== id); save(); },
+      getProducts: async () => clone(d.products),
+      saveProducts: async (list) => { d.products = clone(list); save(); },
+      getOrders: async () => clone(d.orders).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+      putOrder: async (o) => put(d.orders, clone(o)),
+      newId: () => Math.random().toString(16).slice(2, 14).padEnd(12, '0'),
+      withLock: (fn) => fn(),
+    };
+  }
+  async function demo(name, body) {
+    const out = await Api.make(demoDb())[name](body || {});
+    if (out.status !== 200) throw new Error(out.body.error || 'Erreur.');
+    return out.body;
+  }
 
   async function api(path, body, pw) {
     const opt = body
@@ -31,35 +55,15 @@
         try { const j = await api('/api/state'); Store.mode = 'live'; return j; }
         catch (e) { if (!e.demo && location.protocol !== 'file:') throw e; Store.mode = 'demo'; }
       }
-      const d = demoLoad();
-      return { schedule: d.schedule, busy: d.bookings.map(({ date, time, duration }) => ({ date, time, duration })) };
+      return demo('state');
     },
-    async book(payload) {
-      if (Store.mode === 'live') return api('/api/book', payload);
-      const d = demoLoad();
-      const err = Core.validateBooking(d.schedule, d.bookings, payload);
-      if (err) throw new Error(err);
-      const svc = Core.getService(payload.serviceId);
-      const b = { id: rid(), ...payload, serviceName: svc.name, duration: svc.duration, price: svc.price, source: 'site', createdAt: new Date().toISOString() };
-      d.bookings.push(b); demoSave(d);
-      return { ok: true, booking: b };
-    },
+    book: (payload) => (Store.mode === 'live' ? api('/api/book', payload) : demo('book', payload)),
+    order: (payload) => (Store.mode === 'live' ? api('/api/order', payload) : demo('order', payload)),
     async admin(action, data, pw) {
       if (Store.mode === null) await Store.state().catch(() => {});
       if (Store.mode === 'live') return api('/api/admin', { action, ...data }, pw);
       if (pw !== 'demo') { await new Promise((r) => setTimeout(r, 400)); throw new Error('Mot de passe incorrect (mode démo : « demo »).'); }
-      const d = demoLoad();
-      if (action === 'load') return { schedule: d.schedule, bookings: d.bookings.slice().sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)) };
-      if (action === 'saveSchedule') { d.schedule = Core.sanitizeSchedule(data.schedule); demoSave(d); return { ok: true, schedule: d.schedule }; }
-      if (action === 'cancel') { d.bookings = d.bookings.filter((b) => b.id !== data.id); demoSave(d); return { ok: true }; }
-      if (action === 'add') {
-        const err = Core.validateBooking(d.schedule, d.bookings, data.booking, { admin: true });
-        if (err) throw new Error(err);
-        const svc = Core.getService(data.booking.serviceId);
-        const b = { id: rid(), ...data.booking, serviceName: svc.name, duration: svc.duration, price: svc.price, source: 'téléphone', createdAt: new Date().toISOString() };
-        d.bookings.push(b); demoSave(d); return { ok: true, booking: b };
-      }
-      throw new Error('Action inconnue.');
+      return demo('admin', { action, ...data });
     },
   };
   window.Store = Store;

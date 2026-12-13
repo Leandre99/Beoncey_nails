@@ -2,10 +2,11 @@
 // Variables fournies automatiquement par l'intégration Upstash/KV de Vercel.
 const crypto = require('crypto');
 const Core = require('../../js/core.js');
+const Api = require('../../js/api.js');
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-const K = { schedule: 'onglerie:schedule', bookings: 'onglerie:bookings', lock: 'onglerie:lock' };
+const K = { schedule: 'onglerie:schedule', bookings: 'onglerie:bookings', lock: 'onglerie:lock', products: 'onglerie:products', orders: 'onglerie:orders' };
 
 const configured = () => !!(URL_ && TOKEN);
 
@@ -20,44 +21,49 @@ async function cmd(...args) {
   return j.result;
 }
 
-async function getSchedule() {
-  const raw = await cmd('GET', K.schedule);
-  return raw ? JSON.parse(raw) : Core.DEFAULT_SCHEDULE;
-}
-
-async function saveSchedule(s) {
-  await cmd('SET', K.schedule, JSON.stringify(Core.sanitizeSchedule(s)));
-}
-
-async function getBookings() {
-  const flat = (await cmd('HGETALL', K.bookings)) || [];
+async function hvals(key) {
+  const flat = (await cmd('HGETALL', key)) || [];
   const out = [];
   for (let i = 1; i < flat.length; i += 2) {
     try { out.push(JSON.parse(flat[i])); } catch (e) { /* ignore */ }
   }
-  return out.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  return out;
 }
 
-async function putBooking(b) { await cmd('HSET', K.bookings, b.id, JSON.stringify(b)); }
-async function deleteBooking(id) { await cmd('HDEL', K.bookings, id); }
+const db = {
+  async getSchedule() {
+    const raw = await cmd('GET', K.schedule);
+    return raw ? JSON.parse(raw) : Core.DEFAULT_SCHEDULE;
+  },
+  async saveSchedule(s) { await cmd('SET', K.schedule, JSON.stringify(Core.sanitizeSchedule(s))); },
+  async getBookings() { return (await hvals(K.bookings)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)); },
+  async putBooking(b) { await cmd('HSET', K.bookings, b.id, JSON.stringify(b)); },
+  async deleteBooking(id) { await cmd('HDEL', K.bookings, id); },
+  async getProducts() {
+    const raw = await cmd('GET', K.products);
+    return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(Core.DEFAULT_PRODUCTS));
+  },
+  async saveProducts(list) { await cmd('SET', K.products, JSON.stringify(list)); },
+  async getOrders() { return (await hvals(K.orders)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)); },
+  async putOrder(o) { await cmd('HSET', K.orders, o.id, JSON.stringify(o)); },
+  newId: () => crypto.randomBytes(6).toString('hex'),
 
-// Verrou court : empêche deux personnes de réserver le même créneau au même instant.
-async function withLock(fn) {
-  const token = crypto.randomUUID();
-  for (let i = 0; i < 20; i++) {
-    const ok = await cmd('SET', K.lock, token, 'NX', 'PX', '8000');
-    if (ok === 'OK') {
-      try { return await fn(); } finally {
-        const cur = await cmd('GET', K.lock);
-        if (cur === token) await cmd('DEL', K.lock);
+  // Verrou court : empêche deux personnes de prendre le même créneau / le dernier produit au même instant.
+  async withLock(fn) {
+    const token = crypto.randomUUID();
+    for (let i = 0; i < 20; i++) {
+      const ok = await cmd('SET', K.lock, token, 'NX', 'PX', '8000');
+      if (ok === 'OK') {
+        try { return await fn(); } finally {
+          const cur = await cmd('GET', K.lock);
+          if (cur === token) await cmd('DEL', K.lock);
+        }
       }
+      await new Promise((r) => setTimeout(r, 150));
     }
-    await new Promise((r) => setTimeout(r, 150));
-  }
-  const e = new Error('Le serveur est occupé, réessayez dans un instant.');
-  e.status = 409;
-  throw e;
-}
+    throw Object.assign(new Error('Le serveur est occupé, réessayez dans un instant.'), { status: 409 });
+  },
+};
 
 function checkAdmin(req) {
   const expected = process.env.ADMIN_PASSWORD || '';
@@ -68,6 +74,19 @@ function checkAdmin(req) {
   return crypto.timingSafeEqual(a, b);
 }
 
-function newId() { return crypto.randomBytes(6).toString('hex'); }
+/** Fabrique une fonction Vercel à partir d'une route de js/api.js */
+function route(name, { method = 'POST', admin = false } = {}) {
+  return async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (req.method !== method) return res.status(405).json({ error: 'Méthode non autorisée.' });
+    if (!configured()) return res.status(503).json({ error: 'no-db' });
+    if (admin && !checkAdmin(req)) {
+      await new Promise((r) => setTimeout(r, 600));
+      return res.status(401).json({ error: 'Mot de passe incorrect.' });
+    }
+    const out = await Api.make(db)[name](req.body || {});
+    res.status(out.status).json(out.body);
+  };
+}
 
-module.exports = { configured, getSchedule, saveSchedule, getBookings, putBooking, deleteBooking, withLock, checkAdmin, newId };
+module.exports = { route };

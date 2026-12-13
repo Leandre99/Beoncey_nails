@@ -30,3 +30,11 @@ Le dossier `functions/` contient la même API au format Cloudflare Pages Functio
 2. Réglages de build : Framework **None**, Build command **vide**, Build output directory **`/`**.
 3. **Settings → Variables and Secrets** (Production) : `KV_REST_API_URL`, `KV_REST_API_TOKEN` (depuis Upstash) et `ADMIN_PASSWORD`, puis redéployer.
 Le site est alors sur `xxx.pages.dev` ; un domaine perso (ex. beonceynails.com) s'ajoute dans **Custom domains**.
+
+## Boutique (produits + commandes)
+
+- Les produits (nom, prix, stock, photo) se gèrent dans **Espace gérante → Produits**. Prix à 0 = « Bientôt » sur le site.
+- Une commande réserve le stock tout de suite. La cliente paie par MoMo (numéro dans `CONFIG.momo`, `js/core.js`) et envoie la capture sur WhatsApp.
+- **Espace gérante → Commandes** : marquer « Payée », « Livrée » ou « Annuler » (le stock est remis).
+- Frais de livraison : `CONFIG.deliveryFee` (1 000 F). Option gratuite : « À mon rendez-vous ».
+- La logique des routes `/api` est commune à Vercel (`api/`), Cloudflare (`functions/`) et au mode démo : `js/api.js`.

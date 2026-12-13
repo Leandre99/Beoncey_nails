@@ -31,11 +31,16 @@
 
   /* ---------- Navigation ---------- */
   const nav = $('#nav'), burger = $('#burger'), mobileCta = $('#mobileCta');
+  let cartQty = 0; // nombre d'articles dans le panier (boutique)
+  const inView = (sel) => { const r = $(sel).getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; };
   const onScroll = () => {
     nav.classList.toggle('scrolled', scrollY > 30);
-    const r = $('#reserver').getBoundingClientRect();
-    const inBooking = r.top < innerHeight && r.bottom > 0;
-    mobileCta.classList.toggle('show', scrollY > 500 && !inBooking);
+    const inBooking = inView('#reserver');
+    const cartMode = cartQty > 0 && !inView('#cart');
+    const a = mobileCta.firstElementChild;
+    a.textContent = cartMode ? `🛍️ Mon panier (${cartQty})` : 'Réserver';
+    a.setAttribute('href', cartMode ? '#cart' : '#reserver');
+    mobileCta.classList.toggle('show', cartMode || (scrollY > 500 && !inBooking));
     document.querySelector(".wa-float").classList.toggle('hide', inBooking && innerWidth < 641);
   };
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
@@ -47,19 +52,33 @@
   $$('#navLinks a').forEach((a) => a.addEventListener('click', () => { nav.classList.remove('open'); document.body.style.overflow = ''; burger.setAttribute('aria-expanded', false); }));
 
   /* ---------- Prix (cartes photo) ---------- */
-  $('#services').innerHTML = CONFIG.services.map((s, i) => `
+  const priceHtml = (s) => (s.price ? `${Core.num(s.price)} <small>${CONFIG.currency}</small>` : `<small class="var">${esc(s.priceLabel || 'Prix à venir')}</small>`);
+  const serviceCard = (s, i) => (s.comingSoon ? `
+    <div class="service soon reveal" style="transition-delay:${(i % 3) * 80}ms">
+      <span class="service-img" style="background-image:url('${img(s.photo, 700, 520)}')"><span class="badge-soon">Bientôt</span></span>
+      <span class="service-body">
+        <span class="service-name">${esc(s.name)}</span>
+        <span class="service-desc">${esc(s.desc || '')}</span>
+        <span class="service-go">Bientôt disponible</span>
+      </span>
+    </div>` : `
     <button type="button" class="service reveal" data-pick="${s.id}" style="transition-delay:${(i % 3) * 80}ms">
       <span class="service-img" style="background-image:url('${img(s.photo, 700, 520)}')"></span>
       <span class="service-body">
         <span class="service-name">${esc(s.name)}</span>
         <span class="service-desc">${esc(s.desc || '')}</span>
         <span class="service-meta">
-          <span class="price">${Core.num(s.price)} <small>${CONFIG.currency}</small></span>
+          <span class="price">${priceHtml(s)}</span>
           <span class="dur">${clock}${dur(s.duration)}</span>
         </span>
         <span class="service-go">Choisir →</span>
       </span>
-    </button>`).join('');
+    </button>`);
+  $('#services').innerHTML = CONFIG.categories.map((c) => {
+    const list = CONFIG.services.filter((s) => s.cat === c.id);
+    return list.length ? `<h3 class="cat-title reveal"><span>${c.id === 'pieds' ? '🦶' : '💅'}</span> ${esc(c.label)}</h3>
+      <div class="services">${list.map(serviceCard).join('')}</div>` : '';
+  }).join('');
 
   /* ---------- Photos ---------- */
   $('#photoGrid').innerHTML = CONFIG.gallery.map((p, i) =>
@@ -73,11 +92,11 @@
   const state = { schedule: null, busy: [], serviceId: null, date: null, time: null };
   const DAYS_SHOWN = CONFIG.maxDaysAhead + 1;
 
-  $('#svcOptions').innerHTML = CONFIG.services.map((s) => `
+  $('#svcOptions').innerHTML = Core.bookable().map((s) => `
     <button type="button" class="svc-opt" data-id="${s.id}">
       <span class="sw" style="background-image:url('${img(s.photo, 160, 160)}')"></span>
       <span class="svc-txt"><span class="t">${esc(s.name)}</span><span class="s">${dur(s.duration)}</span></span>
-      <span class="p">${Core.num(s.price)}<small> F</small></span>
+      <span class="p">${s.price ? `${Core.num(s.price)}<small> F</small>` : '<small>Selon modèle</small>'}</span>
     </button>`).join('');
 
   const svc = () => Core.getService(state.serviceId);
@@ -162,13 +181,14 @@
     $('#sumSvc').textContent = s ? s.name : '—';
     $('#sumDate').textContent = state.date ? longDate(state.date) : '—';
     $('#sumTime').textContent = state.time ? Core.fmtTime(state.time) : '—';
-    $('#sumPrice').textContent = s ? Core.money(s.price) : '—';
+    $('#sumPrice').textContent = s ? Core.priceText(s) : '—';
+    $('#sumPrice').classList.toggle('small', !!(s && !s.price));
     $('#confirmBtn').disabled = !(s && state.date && state.time && formValid());
   }
 
   function nextFree() {
     const today = Core.now().date;
-    const d = Math.min(...CONFIG.services.map((s) => s.duration));
+    const d = Math.min(...Core.bookable().map((s) => s.duration));
     for (let i = 0; i < DAYS_SHOWN; i++) {
       const date = Core.addDays(today, i);
       const slot = Core.daySlots(state.schedule, state.busy, date, d).flatMap((p) => p.slots).find((s) => s.available);
@@ -184,6 +204,7 @@
     try {
       const data = await Store.state();
       state.schedule = data.schedule; state.busy = data.busy || [];
+      renderShop(data.products || []);
       $('#demoBanner').hidden = Store.mode !== 'demo';
       $('#nextSlot').textContent = nextFree();
       if (state.time && state.date && svc()) {
@@ -208,7 +229,9 @@
     try {
       await Store.book(payload);
       const s = svc();
+      $('#modalTitle').textContent = 'C’est réservé !';
       $('#modalText').innerHTML = `<strong>${esc(s.name)}</strong><br />${longDate(state.date)} à ${Core.fmtTime(state.time)}<br /><br />Je vous appelle bientôt pour confirmer.`;
+      $('#modalWa').hidden = true;
       $('#modal').classList.add('open');
       form.reset(); phone.value = '01'; state.time = null; state.date = null;
     } catch (e) {
@@ -220,6 +243,111 @@
   });
   $('#modalClose').addEventListener('click', () => $('#modal').classList.remove('open'));
   $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') e.currentTarget.classList.remove('open'); });
+
+  /* ---------- Boutique ---------- */
+  const shop = { products: [], cart: {} }; // cart = { idProduit: quantité }
+  $$('[data-momo]').forEach((el) => (el.textContent = CONFIG.momo));
+  $$('[data-fee]').forEach((el) => (el.textContent = '+' + Core.money(CONFIG.deliveryFee)));
+  const oPhone = $('#oPhone');
+  oPhone.addEventListener('input', () => { const v = oPhone.value.replace(/\D/g, '').slice(0, 10); if (v !== oPhone.value) oPhone.value = v; });
+  oPhone.addEventListener('focus', () => { if (!oPhone.value) oPhone.value = '01'; });
+  const delivery = () => ($('input[name="deliv"]:checked') || {}).value || 'livraison';
+
+  function stockLabel(p) {
+    if (!p.price) return '<span class="stock soon">Bientôt</span>';
+    if (p.stock <= 0) return '<span class="stock out">Épuisé</span>';
+    if (p.stock <= 3) return `<span class="stock low">Plus que ${p.stock}</span>`;
+    return `<span class="stock ok">${p.stock} en stock</span>`;
+  }
+
+  function renderShop(products) {
+    shop.products = products;
+    $('#boutique').hidden = !products.length;
+    $$('[data-shop-link]').forEach((a) => (a.hidden = !products.length));
+    // on retire du panier ce qui n'est plus disponible
+    Object.keys(shop.cart).forEach((id) => {
+      const p = products.find((x) => x.id === id);
+      if (!p || !p.price || p.stock <= 0) delete shop.cart[id];
+      else shop.cart[id] = Math.min(shop.cart[id], p.stock);
+    });
+    $('#products').innerHTML = products.map((p) => {
+      const q = shop.cart[p.id] || 0, sale = p.price > 0 && p.stock > 0;
+      return `<div class="product${sale ? '' : ' off'}">
+        <div class="product-img" style="background-image:url('${esc(img(p.photo || CONFIG.gallery[0], 600, 600))}')">${stockLabel(p)}</div>
+        <div class="product-body">
+          <div class="product-name">${esc(p.name)}</div>
+          ${p.desc ? `<div class="product-desc">${esc(p.desc)}</div>` : ''}
+          <div class="product-foot">
+            <span class="price">${p.price ? `${Core.num(p.price)} <small>F</small>` : ''}</span>
+            ${sale ? `<span class="qty${q ? ' on' : ''}">
+              <button type="button" data-dec="${esc(p.id)}" aria-label="Retirer" ${q ? '' : 'hidden'}>−</button>
+              <b ${q ? '' : 'hidden'}>${q}</b>
+              <button type="button" data-inc="${esc(p.id)}" aria-label="Ajouter" ${q >= p.stock ? 'disabled' : ''}>+</button>
+            </span>` : ''}
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+    renderCart();
+  }
+
+  function renderCart() {
+    const lines = Object.keys(shop.cart).map((id) => ({ p: shop.products.find((x) => x.id === id), q: shop.cart[id] })).filter((l) => l.p);
+    cartQty = lines.reduce((s, l) => s + l.q, 0);
+    const sub = lines.reduce((s, l) => s + l.p.price * l.q, 0);
+    const fee = delivery() === 'livraison' ? CONFIG.deliveryFee : 0;
+    $('#cartItems').innerHTML = lines.length
+      ? lines.map((l) => `<div class="cart-line"><span class="cl-img" style="background-image:url('${esc(img(l.p.photo || CONFIG.gallery[0], 120, 120))}')"></span><span class="cl-name">${l.q} × ${esc(l.p.name)}</span><b>${Core.num(l.p.price * l.q)} F</b></div>`).join('')
+      : '<p class="hint cart-empty">Touchez <b>+</b> sur un produit pour l’ajouter.</p>';
+    $('#cartMore').hidden = !lines.length;
+    $('#oAddressField').hidden = delivery() !== 'livraison';
+    $('#feeRow').hidden = !fee;
+    $('#cartFee').textContent = Core.money(fee);
+    $('#cartTotal').textContent = Core.money(sub + fee);
+    $('#orderBtn').disabled = !(lines.length && $('#oName').value.trim() && oPhone.value.length === 10 && (fee ? $('#oAddress').value.trim() : true));
+    onScroll();
+  }
+
+  $('#products').addEventListener('click', (e) => {
+    const inc = e.target.closest('[data-inc]'), dec = e.target.closest('[data-dec]');
+    if (!inc && !dec) return;
+    const id = (inc || dec).dataset[inc ? 'inc' : 'dec'];
+    const p = shop.products.find((x) => x.id === id); if (!p) return;
+    const q = Math.max(0, Math.min(p.stock, (shop.cart[id] || 0) + (inc ? 1 : -1)));
+    if (q) shop.cart[id] = q; else delete shop.cart[id];
+    renderShop(shop.products);
+  });
+  $('#cart').addEventListener('input', renderCart);
+  $('#cart').addEventListener('change', renderCart);
+  $('#orderForm').addEventListener('submit', (e) => e.preventDefault());
+
+  $('#orderBtn').addEventListener('click', async () => {
+    const btn = $('#orderBtn'), err = $('#orderError');
+    err.textContent = ''; btn.disabled = true; btn.textContent = 'Un instant…';
+    const payload = {
+      items: Object.keys(shop.cart).map((id) => ({ id, qty: shop.cart[id] })),
+      delivery: delivery(), name: $('#oName').value.trim(), phone: oPhone.value.trim(),
+      address: $('#oAddress').value.trim(), website: $('#orderForm .hp').value,
+    };
+    try {
+      const { order } = await Store.order(payload);
+      const list = order.items.map((i) => `${i.qty} × ${i.name}`).join(', ');
+      const how = order.delivery === 'livraison' ? `livraison : ${payload.address}` : 'à récupérer à mon rendez-vous';
+      $('#modalTitle').textContent = 'Commande reçue !';
+      $('#modalText').innerHTML = `Commande <strong>${esc(order.id)}</strong><br />${esc(list)}<br /><br />
+        Total à payer : <strong>${Core.money(order.total)}</strong><br />
+        <span class="momo-box">📲 Envoyez par <b>MoMo</b> au <b>${esc(CONFIG.momo)}</b><br />puis envoyez la capture sur WhatsApp.</span>`;
+      const msg = `Bonjour ! Commande ${order.id} : ${list}. Total ${Core.money(order.total)} (${how}). Je vous envoie la capture du paiement MoMo.`;
+      $('#modalWa').href = waLink(msg); $('#modalWa').hidden = false;
+      $('#modal').classList.add('open');
+      shop.cart = {};
+    } catch (e) {
+      err.textContent = e.message || 'Une erreur est survenue.';
+    } finally {
+      btn.textContent = 'Commander';
+      await load();
+    }
+  });
 
   setInterval(load, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });

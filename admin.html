@@ -83,6 +83,29 @@
     .add-form { padding: 28px; max-width: 760px; }
     .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, calc(100% + 48px)); background: var(--ink); color: var(--cream); padding: 12px 22px; border-radius: 999px; z-index: 200; transition: transform .5s var(--ease); font-size: 14px; max-width: calc(100% - 32px); text-align: center; }
     .toast.show { transform: translate(-50%, 0); }
+    .pill { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--berry); color: #fff; font-size: 11px; margin-left: 4px; }
+    .od { display: grid; grid-template-columns: 1fr auto; gap: 14px 18px; padding: 18px 20px; margin-bottom: 10px; }
+    .od .code { font-family: var(--serif); font-size: 26px; font-weight: 500; line-height: 1; }
+    .od .when { font-size: 13px; color: var(--muted); }
+    .od .items { margin: 8px 0 0; font-size: 15px; }
+    .od .total { font-family: var(--serif); font-size: 28px; font-weight: 500; text-align: right; line-height: 1; }
+    .od .acts { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
+    .st { display: inline-block; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; margin-top: 8px; }
+    .st-attente { background: #fbecd0; color: #8a5a10; } .st-payee { background: #e3eefb; color: #2f5d8a; }
+    .st-livree { background: #eaf3ec; color: #3d6b4a; } .st-annulee { background: #eee; color: #777; }
+    .btn-ok { background: #eaf3ec; color: #3d6b4a; border: 1px solid #bcd6c3; } .btn-ok:hover { background: #3d6b4a; color: #fff; }
+    .p-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+    .pc { padding: 0; overflow: hidden; }
+    .pc .ph-top { height: 140px; background: var(--blush) center / cover; position: relative; }
+    .pc .ph-top .stock-tag { position: absolute; top: 10px; left: 10px; background: rgba(255,255,255,.92); border-radius: 999px; padding: 4px 12px; font-size: 12px; }
+    .pc form { padding: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .pc .field.full { grid-column: 1 / -1; }
+    .pc .field input { padding: 11px 12px; }
+    .pc .stk { display: flex; gap: 6px; align-items: center; }
+    .pc .stk input { text-align: center; }
+    .pc .stk button { flex: none; width: 40px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font-size: 20px; }
+    .pc .row-acts { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+    .pc .chk { display: flex; gap: 8px; align-items: center; font-size: 14px; }
     @media (max-width: 960px) { .grid2 { grid-template-columns: 1fr; } }
     @media (max-width: 640px) {
       .stats { grid-template-columns: 1fr 1fr; } .stats .stat:last-child { grid-column: 1 / -1; }
@@ -98,7 +121,9 @@
       .a-top .btn { padding: 9px 14px; }
       .a-top .logo { font-size: 20px; white-space: nowrap; }
       .a-top .btn-ghost { display: none; }
-      .tabs { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
+      .tabs { width: 100%; display: grid; grid-template-columns: repeat(6, 1fr); border-radius: 22px; }
+      .tabs .tab { grid-column: span 2; } .tabs .tab:nth-child(n+4) { grid-column: span 3; }
+      .od { grid-template-columns: 1fr; padding: 16px; } .od .total { text-align: left; }
       .tab { padding: 10px 6px; font-size: 13px; }
       .add-form { padding: 20px; }
     }
@@ -133,9 +158,29 @@
     <div class="demo-banner" id="demoBanner" hidden>Mode démo : les données sont enregistrées dans ce navigateur. Branchez la base Upstash sur Vercel pour passer en réel.</div>
     <nav class="tabs" role="tablist">
       <button class="tab active" data-tab="rdv">Rendez-vous</button>
+      <button class="tab" data-tab="cmd">Commandes <span class="pill" id="cmdCount" hidden></span></button>
+      <button class="tab" data-tab="shop">Produits</button>
       <button class="tab" data-tab="dispo">Disponibilités</button>
       <button class="tab" data-tab="add">+ Ajouter</button>
     </nav>
+
+    <!-- COMMANDES -->
+    <section class="pane" id="pane-cmd" hidden>
+      <div class="pane-head">
+        <div><h2>Commandes</h2><p>Vérifie le paiement MoMo, puis marque « Payée » et « Livrée ».</p></div>
+        <label style="font-size:14px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="showDone" /> Afficher les terminées</label>
+      </div>
+      <div id="orderList"></div>
+    </section>
+
+    <!-- PRODUITS -->
+    <section class="pane" id="pane-shop" hidden>
+      <div class="pane-head">
+        <div><h2>Mes produits</h2><p>Change le prix et le stock, puis « Enregistrer ». Prix à 0 = « Bientôt » sur le site.</p></div>
+        <button class="btn btn-primary btn-sm" id="newProduct">+ Nouveau produit</button>
+      </div>
+      <div class="p-grid" id="productList"></div>
+    </section>
 
     <!-- RENDEZ-VOUS -->
     <section class="pane" id="pane-rdv">
@@ -196,6 +241,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="js/core.js"></script>
+<script src="js/api.js"></script>
 <script src="js/store.js"></script>
 <script src="js/admin.js"></script>
 </body>

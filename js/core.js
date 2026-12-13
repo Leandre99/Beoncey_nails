@@ -29,17 +29,27 @@
     minNoticeHours: 3,     // on ne peut pas réserver moins de 3h à l'avance
     maxDaysAhead: 45,      // réservation jusqu'à 45 jours
 
-    // photo = identifiant Unsplash (ou chemin local, ex. 'images/manucure.jpg')
+    // Paiement des commandes de la boutique (Mobile Money) + frais de livraison
+    momo: '01 97 61 06 55',
+    deliveryFee: 1000,
+
+    // Prestations (rendez-vous). photo = identifiant Unsplash (ou chemin local, ex. 'images/pieds.jpg')
+    // price: null = prix variable (priceLabel affiché). comingSoon: true = « Bientôt », pas réservable.
     services: [
-      { id: 'manucure', name: 'Manucure', duration: 45, price: 5000,
-        desc: 'Soin des mains + vernis', photo: '1633955726992-2b7c0d2d2a69' },
-      { id: 'semi', name: 'Semi-permanent', duration: 60, price: 8000,
-        desc: 'Tient 2 à 3 semaines', photo: '1743617206507-447c78118622' },
-      { id: 'gel', name: 'Gel / Capsules', duration: 105, price: 15000,
-        desc: 'Ongles longs', photo: '1741886418585-80c813f05ddd' },
-      { id: 'nailart', name: 'Nail art', duration: 30, price: 2000,
-        desc: 'Dessins, strass, french', photo: '1741885179307-403129e9d80b' },
+      { id: 'capsule', cat: 'mains', name: 'Permanent + capsules', duration: 90, price: 4000,
+        desc: 'Ongles rallongés, couleur au choix', photo: '1741886418585-80c813f05ddd' },
+      { id: 'french', cat: 'mains', name: 'Capsules + french', duration: 105, price: 5000,
+        desc: 'Le grand classique chic', photo: '1758178309407-6562d1687b01' },
+      { id: 'nailart', cat: 'mains', name: 'Permanent nail art', duration: 120, price: null, priceLabel: 'Selon le modèle',
+        desc: 'Dessins, strass… prix selon le modèle', photo: '1741885179307-403129e9d80b' },
+      { id: 'pieds', cat: 'pieds', name: 'Pieds : permanent', duration: 45, price: 2000,
+        desc: 'Sans capsules', photo: '1656446154209-aa489759f0e3' },
+      { id: 'pieds-capsule', cat: 'pieds', name: 'Pieds + capsules', duration: 60, price: 3000,
+        desc: 'Avec capsules', photo: '1785545334862-7f2b0e099e78' },
+      { id: 'pedicure', cat: 'pieds', name: 'Pédicure complète', duration: 60, price: null, comingSoon: true,
+        desc: 'Bientôt disponible', photo: '1675159364623-6938e10245f0' },
     ],
+    categories: [{ id: 'mains', label: 'Mains' }, { id: 'pieds', label: 'Pieds' }],
 
     // Photos de la galerie (identifiants Unsplash ou chemins locaux)
     gallery: [
@@ -63,7 +73,16 @@
     exceptions: {}, // { "2026-12-24": { matin:false, aprem:false, soir:false } }
   };
 
-  const toMin = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
+  // Produits de la boutique au départ. Prix et stock se règlent ensuite dans l'espace gérante.
+  // price: 0 = « Bientôt » (pas encore en vente).
+  const DEFAULT_PRODUCTS = [
+    { id: 'presson', name: 'Press-on nails', desc: 'Faux ongles prêts à poser', price: 0, stock: 0, photo: '1754799670312-8e7da8e40ad7', active: true },
+    { id: 'creme', name: 'Crème mains & pieds', desc: 'Hydrate et adoucit', price: 0, stock: 0, photo: '1775642545486-b9af7656d2ec', active: true },
+    { id: 'ponce', name: 'Pierre ponce', desc: 'Pour des talons tout doux', price: 0, stock: 0, photo: '1791918467404-18abac4ef247', active: true },
+    { id: 'gommage', name: 'Gommage', desc: 'Peau douce et nette', price: 0, stock: 0, photo: '1667803552102-00de1188d66f', active: true },
+  ];
+
+  const toMin =(hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
   const fromMin = (min) => String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0');
   const fmtTime = (hhmm) => hhmm.replace(':', 'h');
   const num = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
@@ -86,6 +105,8 @@
   }
 
   function getService(id) { return CONFIG.services.find((s) => s.id === id); }
+  const bookable = () => CONFIG.services.filter((s) => !s.comingSoon);
+  const priceText = (s) => (s && s.price ? money(s.price) : (s && s.priceLabel) || 'Prix à venir');
 
   /** Plages ouvertes pour une date : exception du jour, sinon semaine type. */
   function openPeriods(schedule, date) {
@@ -140,7 +161,7 @@
   /** Validation d'une réservation (client ou admin). Renvoie un message d'erreur ou null. */
   function validateBooking(schedule, busy, b, opts = {}) {
     const svc = getService(b.serviceId);
-    if (!svc) return 'Prestation inconnue.';
+    if (!svc || svc.comingSoon) return 'Prestation indisponible.';
     if (!isDate(b.date) || !isTime(b.time)) return 'Date ou heure invalide.';
     const clean = (v, max) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
     if (!clean(b.name, 80)) return 'Merci d’indiquer votre nom.';
@@ -167,7 +188,45 @@
     return out;
   }
 
+  /* ---------------- Boutique ---------------- */
+  const int = (v, min, max) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : min; };
+  const str = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
+  const forSale = (p) => !!(p && p.active && p.price > 0 && p.stock > 0);
+
+  function sanitizeProduct(p) {
+    p = p || {};
+    return {
+      id: /^[a-z0-9-]{1,30}$/.test(p.id) ? p.id : '',
+      name: str(p.name, 60), desc: str(p.desc, 120), photo: str(p.photo, 400),
+      price: int(p.price, 0, 1000000), stock: int(p.stock, 0, 9999), active: !!p.active,
+    };
+  }
+
+  /** Vérifie une commande. Renvoie { error } ou la commande calculée. */
+  function checkOrder(products, o) {
+    o = o || {};
+    if (!Array.isArray(o.items) || !o.items.length || o.items.length > 20) return { error: 'Votre panier est vide.' };
+    const items = [];
+    for (const it of o.items) {
+      const p = products.find((x) => x.id === (it && it.id));
+      const qty = int(it && it.qty, 0, 50);
+      if (!p || !forSale(p) || qty < 1) return { error: 'Un produit n’est plus disponible. Rechargez la page.' };
+      if (qty > p.stock) return { error: `Il ne reste que ${p.stock} « ${p.name} ».` };
+      if (items.some((x) => x.id === p.id)) return { error: 'Produit en double.' };
+      items.push({ id: p.id, name: p.name, price: p.price, qty });
+    }
+    if (o.delivery !== 'livraison' && o.delivery !== 'rdv') return { error: 'Choisissez : livraison ou à mon rendez-vous.' };
+    const name = str(o.name, 80), phone = str(o.phone, 30), address = str(o.address, 200);
+    if (!name) return { error: 'Merci d’indiquer votre nom.' };
+    if (phone.replace(/\D/g, '').length < 8) return { error: 'Numéro de téléphone invalide.' };
+    if (o.delivery === 'livraison' && !address) return { error: 'Merci d’indiquer l’adresse de livraison.' };
+    const subtotal = items.reduce((s, x) => s + x.price * x.qty, 0);
+    const fee = o.delivery === 'livraison' ? CONFIG.deliveryFee : 0;
+    return { items, subtotal, fee, total: subtotal + fee, delivery: o.delivery, name, phone, address, note: str(o.note, 300) };
+  }
+
   return {
+    DEFAULT_PRODUCTS, bookable, priceText, forSale, sanitizeProduct, checkOrder,
     CONFIG, DEFAULT_SCHEDULE, toMin, fromMin, fmtTime, num, money, addDays, weekday, isDate, now,
     getService, openPeriods, daySlots, dayFree, validateBooking, sanitizeSchedule,
   };
