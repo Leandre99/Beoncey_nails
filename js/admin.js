@@ -13,7 +13,8 @@
 
   $$('[data-name]').forEach((el) => (el.textContent = CONFIG.name));
 
-  let pw = sessionStorage.getItem('onglerie-pw') || '';
+  // Reste connectée sur son téléphone (jusqu'à « Déconnexion »)
+  let pw = localStorage.getItem('onglerie-pw') || sessionStorage.getItem('onglerie-pw') || '';
   let data = { schedule: null, bookings: [], products: [], orders: [] };
   let draft = null; // planning en cours d'édition
   let dirty = false;
@@ -27,7 +28,7 @@
   async function login(p) {
     pw = p;
     const res = await call('load');
-    sessionStorage.setItem('onglerie-pw', pw);
+    localStorage.setItem('onglerie-pw', pw);
     data = res; draft = JSON.parse(JSON.stringify(res.schedule)); dirty = false;
     $('#login').hidden = true; $('#app').hidden = false;
     $('#demoBanner').hidden = Store.mode !== 'demo';
@@ -38,8 +39,8 @@
     $('#loginError').textContent = '';
     try { await login($('#pw').value); } catch (err) { $('#loginError').textContent = err.message; }
   });
-  $('#logout').addEventListener('click', () => { sessionStorage.removeItem('onglerie-pw'); location.reload(); });
-  if (pw) login(pw).catch(() => sessionStorage.removeItem('onglerie-pw'));
+  $('#logout').addEventListener('click', () => { localStorage.removeItem('onglerie-pw'); sessionStorage.removeItem('onglerie-pw'); location.reload(); });
+  if (pw) login(pw).catch((err) => { if (/mot de passe/i.test(err.message)) { localStorage.removeItem('onglerie-pw'); sessionStorage.removeItem('onglerie-pw'); } else $('#loginError').textContent = 'Pas de connexion internet ? Réessaie dans un instant.'; });
 
   async function reload() {
     const res = await call('load');
@@ -50,13 +51,128 @@
   }
 
   /* ---------- Onglets ---------- */
-  $$('.tab').forEach((t) => t.addEventListener('click', () => {
-    $$('.tab').forEach((x) => x.classList.toggle('active', x === t));
-    $$('.pane').forEach((p) => (p.hidden = p.id !== 'pane-' + t.dataset.tab));
-  }));
+  $$('.tab').forEach((t) => t.addEventListener('click', () => go(t.dataset.tab)));
 
-  function renderAll() { renderBookings(); renderOrders(); if (!productsDirty()) renderProducts(); renderWeek(); renderCal(); renderEditor(); updateSaveBar(); fillTimes(); }
+  function renderAll() { renderDash(); renderBookings(); renderOrders(); if (!productsDirty()) renderProducts(); renderWeek(); renderCal(); renderEditor(); updateSaveBar(); fillTimes(); }
 
+
+  /* ---------- Accueil : tableau de bord ---------- */
+  function go(tab) {
+    $$('.tab').forEach((x) => x.classList.toggle('active', x.dataset.tab === tab));
+    $$('.pane').forEach((p) => (p.hidden = p.id !== 'pane-' + tab));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  $('#app').addEventListener('click', (e) => { const g = e.target.closest('[data-go]'); if (g) go(g.dataset.go); });
+  $('#dRefresh').addEventListener('click', async () => { try { await reload(); toast('À jour ✓'); } catch (err) { toast(err.message); } });
+
+  const svcPhoto = (id) => { const s = Core.getService(id); const p = s && s.photo; return p ? (/^https?:/.test(p) ? p : `https://images.unsplash.com/photo-${p}?auto=format&fit=crop&q=60&w=120&h=120`) : ''; };
+  const isHome = (b) => b.place === 'domicile' || (!b.place && b.address);
+  const openMinutes = (date) => {
+    const o = Core.openPeriods(data.schedule, date);
+    return CONFIG.periods.reduce((s, p) => s + (o[p.id] ? Core.toMin(p.end) - Core.toMin(p.start) : 0), 0);
+  };
+
+  function renderDash() {
+    if (!data.schedule) return;
+    const n = Core.now(), today = n.date, in7 = Core.addDays(today, 7), ago30 = Core.addDays(today, -30);
+    const bk = data.bookings.slice().sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    const ended = (b) => b.date < today || (b.date === today && Core.toMin(b.time) + b.duration <= n.minutes);
+
+    // Bonjour
+    const h = Math.floor(n.minutes / 60);
+    $('#dHello').innerHTML = `${h < 18 ? 'Bonjour' : 'Bonsoir'} <em>✨</em>`;
+    $('#dHelloDate').textContent = longDate(today);
+
+    // Chiffres clés
+    const todayList = bk.filter((b) => b.date === today);
+    const week = bk.filter((b) => b.date >= today && b.date < in7);
+    const left = todayList.filter((b) => !ended(b)).length;
+    $('#kToday').textContent = todayList.length;
+    $('#kTodaySub').textContent = !todayList.length ? 'journée libre' : left ? `${left} encore à venir` : 'toutes terminées';
+    $('#kWeek').textContent = week.length;
+    const home7 = week.filter(isHome).length;
+    $('#kWeekSub').textContent = week.length ? `${week.length - home7} chez toi · ${home7} chez elles` : 'rendez-vous';
+    const varPrice = week.filter((b) => !b.price).length;
+    $('#kCa').textContent = Core.money(week.reduce((s, b) => s + (b.price || 0), 0));
+    $('#kCaSub').textContent = varPrice ? `+ ${varPrice} au prix selon modèle` : 'prestations';
+    const past = bk.filter((b) => b.date >= ago30 && ended(b));
+    const sold = data.orders.filter((o) => (o.status === 'payee' || o.status === 'livree') && o.createdAt.slice(0, 10) >= ago30);
+    const pastCa = past.reduce((s, b) => s + (b.price || 0), 0), shopCa = sold.reduce((s, o) => s + (o.total || 0), 0);
+    $('#kDone').textContent = Core.money(pastCa + shopCa);
+    $('#kDoneSub').textContent = `${past.length} RDV · ${Core.money(shopCa)} boutique`;
+
+    // Aujourd'hui (ou prochain rendez-vous)
+    const row = (b, label) => {
+      const now = b.date === today && Core.toMin(b.time) <= n.minutes && !ended(b);
+      return `<div class="tl${now ? ' now' : ''}"><div class="t">${Core.fmtTime(b.time)}</div><div>
+        <div class="n">${esc(b.name)}${now ? ' <span class="chip">en cours</span>' : ''}</div>
+        <div class="d">${label ? esc(label) + ' · ' : ''}${esc(b.serviceName)} · ${isHome(b) ? '🛵 chez elle' : '🏠 chez toi'}</div></div></div>`;
+    };
+    if (todayList.length) $('#dToday').innerHTML = todayList.map((b) => row(b)).join('');
+    else {
+      const next = bk.find((b) => b.date > today);
+      $('#dToday').innerHTML = `<div class="d-empty">Aucun rendez-vous aujourd’hui.</div>` +
+        (next ? `<div class="muted-sm" style="margin:12px 0 8px">Prochain :</div>${row(next, cap(fmt(next.date, { weekday: 'short', day: 'numeric', month: 'short' })))}` : '');
+    }
+
+    // À faire
+    const todo = [];
+    const toPay = data.orders.filter((o) => o.status === 'attente'), toShip = data.orders.filter((o) => o.status === 'payee');
+    if (toPay.length) todo.push(['warn', '💳', `${toPay.length} commande${toPay.length > 1 ? 's' : ''} à vérifier (MoMo)`, 'cmd']);
+    if (toShip.length) todo.push(['', '🛵', `${toShip.length} commande${toShip.length > 1 ? 's' : ''} payée${toShip.length > 1 ? 's' : ''} à livrer`, 'cmd']);
+    const tomorrow = Core.addDays(today, 1), tmw = bk.filter((b) => b.date === tomorrow);
+    if (tmw.length) todo.push(['', '📞', `Confirmer ${tmw.length} RDV de demain`, 'rdv']);
+    const forSale = data.products.filter((p) => p.active && p.price > 0);
+    const out = forSale.filter((p) => p.stock <= 0), low = forSale.filter((p) => p.stock > 0 && p.stock <= 2);
+    if (out.length) todo.push(['warn', '📦', `Épuisé : ${out.map((p) => esc(p.name)).join(', ')}`, 'shop']);
+    if (low.length) todo.push(['warn', '⚠️', `Bientôt épuisé : ${low.map((p) => `${esc(p.name)} (${p.stock})`).join(', ')}`, 'shop']);
+    const noPrice = data.products.filter((p) => p.active && !p.price);
+    if (noPrice.length) todo.push(['', '🏷️', `${noPrice.length} produit${noPrice.length > 1 ? 's' : ''} sans prix (affiché « Bientôt »)`, 'shop']);
+    let closed = 0; for (let i = 0; i < 7; i++) if (!openMinutes(Core.addDays(today, i))) closed++;
+    if (closed === 7) todo.push(['warn', '📅', 'Aucun créneau ouvert cette semaine', 'dispo']);
+    $('#dTodo').innerHTML = todo.length
+      ? todo.map(([c, ic, t, tab]) => `<button class="todo ${c}" data-go="${tab}"><span class="ic">${ic}</span><span class="tx">${t}</span><span class="ar">›</span></button>`).join('')
+      : '<div class="todo ok" style="cursor:default"><span class="ic">✓</span><span class="tx">Tout est à jour, rien à faire 🌸</span></div>';
+
+    // 14 jours
+    const days = [];
+    let openTot = 0, busyTot = 0;
+    for (let i = 0; i < 14; i++) {
+      const d = Core.addDays(today, i), list = bk.filter((b) => b.date === d), om = openMinutes(d);
+      const busy = list.reduce((s, b) => s + b.duration, 0);
+      if (i < 7) { openTot += om; busyTot += Math.min(busy, om || busy); }
+      days.push({ d, c: list.length, om, i });
+    }
+    const max = Math.max(3, ...days.map((x) => x.c));
+    $('#dBars').innerHTML = days.map((x) => `<div class="b14${x.i === 0 ? ' today' : ''}" title="${esc(longDate(x.d))} : ${x.c} RDV${x.om ? '' : ' (fermé)'}">
+        <span class="num">${x.c || ''}</span>
+        <span class="col${x.c ? ' has' : ''}${!x.om && !x.c ? ' closed' : ''}" style="height:${x.c ? Math.round((x.c / max) * 100) : (x.om ? 4 : 100)}%"></span>
+        <span class="lbl">${x.i === 0 ? 'Auj.' : fmt(x.d, { weekday: 'short' }).replace('.', '')}<br />${fmt(x.d, { day: 'numeric' })}</span>
+      </div>`).join('');
+    if (!$('#dBars').nextElementSibling) $('#dBars').insertAdjacentHTML('afterend', '<div class="legend14"><span><i style="background:linear-gradient(180deg,var(--rose),var(--berry))"></i>Rendez-vous</span><span><i style="background:repeating-linear-gradient(45deg,#e3d6d2 0 3px,transparent 3px 6px)"></i>Jour fermé</span></div>');
+    $('#dFill').textContent = openTot ? `Cette semaine : agenda rempli à ${Math.round((busyTot / openTot) * 100)} %` : 'Aucun créneau ouvert cette semaine';
+
+    // Prestations
+    const recent = bk.filter((b) => b.date >= ago30);
+    const counts = {};
+    recent.forEach((b) => { counts[b.serviceName] = (counts[b.serviceName] || 0) + 1; });
+    const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const tMax = top.length ? top[0][1] : 1;
+    const homeN = recent.filter(isHome).length;
+    $('#dTop').innerHTML = top.length
+      ? top.map(([name, c]) => `<div class="hb"><div class="row"><span>${esc(name)}</span><b>${c}</b></div><div class="track"><div class="fill" style="width:${Math.round((c / tMax) * 100)}%"></div></div></div>`).join('') +
+        `<div class="split"><span>🏠 Chez toi : ${recent.length - homeN}</span><span>🛵 Chez elles : ${homeN}</span><span>🌐 Site : ${recent.filter((b) => b.source !== 'téléphone').length}</span><span>📞 Ajoutés par toi : ${recent.filter((b) => b.source === 'téléphone').length}</span></div>`
+      : '<div class="d-empty">Pas encore de rendez-vous.</div>';
+
+    // Boutique
+    const units = sold.reduce((s, o) => s + o.items.reduce((t, i) => t + i.qty, 0), 0);
+    $('#dShop').innerHTML = (data.products.length ? data.products.map((p) => {
+      const chip = !p.price ? '<span class="chip soon">Bientôt</span>' : !p.active ? '<span class="chip soon">Masqué</span>' : p.stock <= 0 ? '<span class="chip out">Épuisé</span>' : p.stock <= 2 ? `<span class="chip low">${p.stock} en stock</span>` : `<span class="chip">${p.stock} en stock</span>`;
+      const ph = p.photo ? (/^https?:/.test(p.photo) ? p.photo : `https://images.unsplash.com/photo-${p.photo}?auto=format&fit=crop&q=60&w=120&h=120`) : '';
+      return `<div class="sp"><span class="ph" style="background-image:url('${esc(ph)}')"></span><div><div class="nm">${esc(p.name)}</div><div class="pr">${p.price ? Core.money(p.price) : 'pas de prix'}</div></div>${chip}</div>`;
+    }).join('') : '<div class="d-empty">Aucun produit.</div>') +
+      `<div class="split"><span>30 j : ${sold.length} commande${sold.length > 1 ? 's' : ''} payée${sold.length > 1 ? 's' : ''}</span><span>${units} article${units > 1 ? 's' : ''} vendu${units > 1 ? 's' : ''}</span><span>${Core.money(shopCa)}</span></div>`;
+  }
   /* ---------- Commandes (boutique) ---------- */
   const ST = { attente: 'À payer', payee: 'Payée', livree: 'Livrée', annulee: 'Annulée' };
   const waNum = (phone) => { const tel = String(phone).replace(/[^\d+]/g, ''); return tel.startsWith('+') ? tel.slice(1) : CONFIG.countryCode + tel; };
@@ -178,9 +294,6 @@
     const today = Core.now().date, in7 = Core.addDays(today, 7);
     const all = data.bookings.slice().sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
     const week = all.filter((b) => b.date >= today && b.date < in7);
-    $('#stToday').textContent = all.filter((b) => b.date === today).length;
-    $('#stWeek').textContent = week.length;
-    $('#stCa').textContent = Core.money(week.reduce((s, b) => s + (b.price || 0), 0));
 
     const list = $('#showPast').checked ? all.slice().reverse() : all.filter((b) => b.date >= today);
     if (!list.length) { $('#bookingList').innerHTML = '<div class="card empty">Aucun rendez-vous pour le moment ✨</div>'; return; }

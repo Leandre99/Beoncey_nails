@@ -112,6 +112,64 @@
     .pc .row-acts { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
     .pc .chk { display: flex; gap: 8px; align-items: center; font-size: 14px; }
     @media (max-width: 960px) { .grid2 { grid-template-columns: 1fr; } }
+    /* ---------- Tableau de bord ---------- */
+    .dash-hello { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
+    .dash-hello h2 { font-size: clamp(34px, 4.4vw, 48px); margin: 6px 0 0; }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+    .kpi { display: flex; flex-direction: column; gap: 4px; padding: 18px 20px; text-align: left; border: 0; font: inherit; color: inherit; }
+    button.kpi { cursor: pointer; transition: transform .25s var(--ease); } button.kpi:hover { transform: translateY(-2px); }
+    .kpi .k { font-size: 11.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+    .kpi .v { font-family: var(--serif); font-size: 38px; line-height: 1.05; font-weight: 500; }
+    .kpi .s { font-size: 13px; color: var(--muted); }
+    .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .dbox { padding: 22px; min-width: 0; }
+    .dbox.wide { grid-column: 1 / -1; }
+    .dbox-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+    .dbox-head h3 { font-size: 26px; margin: 0; }
+    .muted-sm { font-size: 13px; color: var(--muted); }
+    .link-btn { border: 0; background: none; color: var(--berry); font-size: 13.5px; cursor: pointer; padding: 0; }
+    .tl { display: grid; grid-template-columns: 62px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+    .tl:first-child { border-top: 0; padding-top: 0; }
+    .tl .t { font-family: var(--serif); font-size: 22px; font-weight: 500; line-height: 1.1; }
+    .tl .n { font-weight: 500; }
+    .tl .d { font-size: 13.5px; color: var(--muted); }
+    .tl.now .t { color: var(--berry); }
+    .d-empty { color: var(--muted); font-size: 14.5px; padding: 6px 0; }
+    .todo { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); font-size: 14.5px; width: 100%; background: none; border-left: 0; border-right: 0; border-bottom: 0; text-align: left; cursor: pointer; color: inherit; }
+    .todo:first-child { border-top: 0; padding-top: 0; }
+    .todo .ic { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--blush); font-size: 15px; }
+    .todo.warn .ic { background: #fbecd0; } .todo.ok .ic { background: #eaf3ec; }
+    .todo .tx { flex: 1; } .todo .ar { flex: none; color: var(--muted); font-size: 18px; }
+    .bars14 { display: grid; grid-template-columns: repeat(14, 1fr); gap: 6px; align-items: end; height: 170px; }
+    .b14 { display: flex; flex-direction: column; align-items: center; justify-content: end; gap: 6px; height: 100%; min-width: 0; }
+    .b14 .col { width: 100%; max-width: 34px; border-radius: 8px 8px 4px 4px; background: var(--blush); position: relative; min-height: 4px; transition: height .6s var(--ease); }
+    .b14 .col.has { background: linear-gradient(180deg, var(--rose), var(--berry)); }
+    .b14 .col.closed { background: repeating-linear-gradient(45deg, #efe6e3 0 4px, transparent 4px 8px); }
+    .b14 .num { font-size: 12px; font-weight: 500; color: var(--ink); min-height: 15px; }
+    .b14 .lbl { font-size: 10.5px; color: var(--muted); text-align: center; line-height: 1.2; text-transform: capitalize; }
+    .b14.today .lbl { color: var(--berry); font-weight: 500; }
+    .legend14 { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 12px; font-size: 12.5px; color: var(--muted); }
+    .legend14 i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
+    .hb { margin-bottom: 12px; }
+    .hb .row { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 5px; gap: 10px; }
+    .hb .row b { font-weight: 500; }
+    .hb .track { height: 8px; border-radius: 99px; background: var(--cream); overflow: hidden; }
+    .hb .fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--rose), var(--berry)); }
+    .split { display: flex; gap: 10px; margin-top: 16px; font-size: 13.5px; color: var(--muted); flex-wrap: wrap; }
+    .split span { background: var(--cream); border-radius: 999px; padding: 5px 12px; }
+    .sp { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+    .sp:first-child { border-top: 0; padding-top: 0; }
+    .sp .ph { width: 44px; height: 44px; border-radius: 12px; background: var(--blush) center / cover; }
+    .sp .nm { font-size: 14.5px; font-weight: 500; }
+    .sp .pr { font-size: 13px; color: var(--muted); }
+    .chip { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: #eaf3ec; color: #3d6b4a; white-space: nowrap; }
+    .chip.low { background: #fbecd0; color: #8a5a10; } .chip.out { background: #f6dede; color: #a33a3a; } .chip.soon { background: #eee; color: #777; }
+    @media (max-width: 900px) { .kpis { grid-template-columns: 1fr 1fr; } .dash-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) {
+      .kpis { gap: 10px; } .kpi { padding: 14px; } .kpi .v { font-size: 25px; white-space: nowrap; } .kpi .k { font-size: 10.5px; letter-spacing: .1em; } .kpi .s { font-size: 12px; }
+      .dbox { padding: 18px; } .dbox-head h3 { font-size: 22px; }
+      .bars14 { gap: 3px; height: 150px; } .b14 .lbl { font-size: 9.5px; } .b14 .num { font-size: 11px; }
+    }
     @media (max-width: 640px) {
       .stats { grid-template-columns: 1fr 1fr; } .stats .stat:last-child { grid-column: 1 / -1; }
       .stat .v { font-size: 32px; }
@@ -162,12 +220,55 @@
   <main class="container a-wrap">
     <div class="demo-banner" id="demoBanner" hidden>Copie de test (sur l’ordinateur) : rien n’est enregistré dans la vraie base.</div>
     <nav class="tabs" role="tablist">
-      <button class="tab active" data-tab="rdv">Rendez-vous</button>
+      <button class="tab active" data-tab="home">Accueil</button>
+      <button class="tab" data-tab="rdv">Rendez-vous</button>
       <button class="tab" data-tab="cmd">Commandes <span class="pill" id="cmdCount" hidden></span></button>
       <button class="tab" data-tab="shop">Produits</button>
       <button class="tab" data-tab="dispo">Disponibilités</button>
       <button class="tab" data-tab="add">+ Ajouter</button>
     </nav>
+
+    <!-- ACCUEIL (tableau de bord) -->
+    <section class="pane" id="pane-home">
+      <div class="dash-hello">
+        <div><span class="eyebrow" id="dHelloDate"></span><h2 id="dHello">Bonjour</h2></div>
+        <button class="btn btn-soft btn-sm" id="dRefresh">↻ Actualiser</button>
+      </div>
+
+      <div class="kpis">
+        <button class="card kpi" data-go="rdv"><span class="k">Aujourd’hui</span><span class="v" id="kToday">0</span><span class="s" id="kTodaySub">rendez-vous</span></button>
+        <button class="card kpi" data-go="rdv"><span class="k">7 prochains jours</span><span class="v" id="kWeek">0</span><span class="s" id="kWeekSub">rendez-vous</span></button>
+        <div class="card kpi"><span class="k">Prévu (7 j)</span><span class="v" id="kCa">0</span><span class="s" id="kCaSub">prestations</span></div>
+        <div class="card kpi"><span class="k">Réalisé (30 j)</span><span class="v" id="kDone">0</span><span class="s" id="kDoneSub"></span></div>
+      </div>
+
+      <div class="dash-grid">
+        <div class="card dbox">
+          <div class="dbox-head"><h3>Aujourd’hui</h3><button class="link-btn" data-go="rdv">Tout voir →</button></div>
+          <div id="dToday"></div>
+        </div>
+
+        <div class="card dbox">
+          <div class="dbox-head"><h3>À faire</h3></div>
+          <div id="dTodo"></div>
+        </div>
+
+        <div class="card dbox wide">
+          <div class="dbox-head"><h3>Les 14 prochains jours</h3><span class="muted-sm" id="dFill"></span></div>
+          <div class="bars14" id="dBars"></div>
+        </div>
+
+        <div class="card dbox">
+          <div class="dbox-head"><h3>Prestations</h3><span class="muted-sm">30 derniers jours + à venir</span></div>
+          <div id="dTop"></div>
+        </div>
+
+        <div class="card dbox">
+          <div class="dbox-head"><h3>Boutique</h3><button class="link-btn" data-go="shop">Gérer →</button></div>
+          <div id="dShop"></div>
+        </div>
+      </div>
+    </section>
 
     <!-- COMMANDES -->
     <section class="pane" id="pane-cmd" hidden>
@@ -188,12 +289,7 @@
     </section>
 
     <!-- RENDEZ-VOUS -->
-    <section class="pane" id="pane-rdv">
-      <div class="stats">
-        <div class="card stat"><div class="k">Aujourd’hui</div><div class="v" id="stToday">0</div></div>
-        <div class="card stat"><div class="k">7 prochains jours</div><div class="v" id="stWeek">0</div></div>
-        <div class="card stat"><div class="k">CA prévu (7 j)</div><div class="v" id="stCa">0</div></div>
-      </div>
+    <section class="pane" id="pane-rdv" hidden>
       <div class="pane-head">
         <div><h2>Prochains rendez-vous</h2><p>Appelez ou écrivez à la cliente pour confirmer.</p></div>
         <label style="font-size:14px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="showPast" /> Afficher les passés</label>
