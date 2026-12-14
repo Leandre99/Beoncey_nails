@@ -347,3 +347,16 @@
 
   setInterval(() => { if (pw && !$('#app').hidden) reload().catch(() => {}); }, 60000);
 })();
+
+// Œil pour afficher / cacher le mot de passe
+(() => {
+  const eye = document.getElementById('pwEye'), pw = document.getElementById('pw');
+  if (!eye || !pw) return;
+  eye.addEventListener('click', () => {
+    const show = pw.type === 'password';
+    pw.type = show ? 'text' : 'password';
+    eye.classList.toggle('on', show);
+    eye.setAttribute('aria-label', show ? 'Cacher le mot de passe' : 'Afficher le mot de passe');
+    pw.focus();
+  });
+})();

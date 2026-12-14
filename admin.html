@@ -101,6 +101,11 @@
     .pc form { padding: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .pc .field.full { grid-column: 1 / -1; }
     .pc .field input { padding: 11px 12px; }
+    .pw-wrap { position: relative; }
+    .pw-wrap input { width: 100%; padding-right: 52px; }
+    .pw-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border: 0; background: none; color: var(--berry); cursor: pointer; display: grid; place-items: center; border-radius: 50%; }
+    .pw-eye svg { width: 20px; height: 20px; }
+    .pw-eye.on { color: var(--ink); background: var(--blush); }
     .pc .stk { display: flex; gap: 6px; align-items: center; }
     .pc .stk input { text-align: center; }
     .pc .stk button { flex: none; width: 40px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font-size: 20px; }
@@ -136,7 +141,7 @@
     <span class="eyebrow" data-name>Cey’s nails</span>
     <h1>Espace gérante</h1>
     <p>Gérez vos rendez-vous et vos disponibilités.</p>
-    <div class="field"><label for="pw">Mot de passe</label><input id="pw" type="password" autocomplete="current-password" required /></div>
+    <div class="field"><label for="pw">Mot de passe</label><div class="pw-wrap"><input id="pw" type="password" autocomplete="current-password" required /><button type="button" class="pw-eye" id="pwEye" aria-label="Afficher le mot de passe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
     <button class="btn btn-primary" type="submit">Se connecter</button>
     <div class="error" id="loginError"></div>
     <p id="demoHint" hidden style="margin-top:10px;font-size:13px">Mode démo : le mot de passe est <strong>demo</strong>.</p>
