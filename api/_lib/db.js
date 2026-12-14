@@ -6,7 +6,7 @@ const Api = require('../../js/api.js');
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-const K = { schedule: 'onglerie:schedule', bookings: 'onglerie:bookings', lock: 'onglerie:lock', products: 'onglerie:products', orders: 'onglerie:orders' };
+const K = { schedule: 'onglerie:schedule', bookings: 'onglerie:bookings', lock: 'onglerie:lock', products: 'onglerie:products', orders: 'onglerie:orders', tg: 'onglerie:telegram' };
 
 const configured = () => !!(URL_ && TOKEN);
 
@@ -46,6 +46,8 @@ const db = {
   async saveProducts(list) { await cmd('SET', K.products, JSON.stringify(list)); },
   async getOrders() { return (await hvals(K.orders)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)); },
   async putOrder(o) { await cmd('HSET', K.orders, o.id, JSON.stringify(o)); },
+  async getTg() { const raw = await cmd('GET', K.tg); return raw ? JSON.parse(raw) : []; },
+  async saveTg(list) { await cmd('SET', K.tg, JSON.stringify(list)); },
   newId: () => crypto.randomBytes(6).toString('hex'),
 
   // Verrou court : empêche deux personnes de prendre le même créneau / le dernier produit au même instant.
@@ -84,7 +86,7 @@ function route(name, { method = 'POST', admin = false } = {}) {
       await new Promise((r) => setTimeout(r, 600));
       return res.status(401).json({ error: 'Mot de passe incorrect.' });
     }
-    const out = await Api.make(db)[name](req.body || {});
+    const out = await Api.make(db, { telegramToken: process.env.TELEGRAM_BOT_TOKEN })[name](req.body || {});
     res.status(out.status).json(out.body);
   };
 }

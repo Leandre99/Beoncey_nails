@@ -164,6 +164,11 @@
     .sp .pr { font-size: 13px; color: var(--muted); }
     .chip { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: #eaf3ec; color: #3d6b4a; white-space: nowrap; }
     .chip.low { background: #fbecd0; color: #8a5a10; } .chip.out { background: #f6dede; color: #a33a3a; } .chip.soon { background: #eee; color: #777; }
+    .tg-steps { display: grid; gap: 10px; max-width: 560px; }
+    .tg-steps .btn { justify-content: center; }
+    .tg-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+    .tg-row:first-child { border-top: 0; }
+    .tg-acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
     @media (max-width: 900px) { .kpis { grid-template-columns: 1fr 1fr; } .dash-grid { grid-template-columns: 1fr; } }
     @media (max-width: 640px) {
       .kpis { gap: 10px; } .kpi { padding: 14px; } .kpi .v { font-size: 25px; white-space: nowrap; } .kpi .k { font-size: 10.5px; letter-spacing: .1em; } .kpi .s { font-size: 12px; }
@@ -266,6 +271,11 @@
         <div class="card dbox">
           <div class="dbox-head"><h3>Boutique</h3><button class="link-btn" data-go="shop">Gérer →</button></div>
           <div id="dShop"></div>
+        </div>
+
+        <div class="card dbox wide" id="tgBox">
+          <div class="dbox-head"><h3>🔔 Notifications Telegram</h3><span class="muted-sm">Une alerte sur ton téléphone à chaque réservation et commande</span></div>
+          <div id="tgBody"><div class="d-empty">Chargement…</div></div>
         </div>
       </div>
     </section>

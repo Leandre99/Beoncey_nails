@@ -33,6 +33,7 @@
     $('#login').hidden = true; $('#app').hidden = false;
     $('#demoBanner').hidden = Store.mode !== 'demo';
     renderAll();
+    loadTg();
   }
   $('#loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -173,6 +174,52 @@
     }).join('') : '<div class="d-empty">Aucun produit.</div>') +
       `<div class="split"><span>30 j : ${sold.length} commande${sold.length > 1 ? 's' : ''} payée${sold.length > 1 ? 's' : ''}</span><span>${units} article${units > 1 ? 's' : ''} vendu${units > 1 ? 's' : ''}</span><span>${Core.money(shopCa)}</span></div>`;
   }
+
+  /* ---------- Notifications Telegram ---------- */
+  let tgState = null, tgCode = '';
+  const newCode = () => String(Math.floor(100000 + Math.random() * 900000));
+  async function loadTg() {
+    try { tgState = await call('tgStatus'); } catch (err) { tgState = { error: err.message }; }
+    renderTg();
+  }
+  function renderTg() {
+    const box = $('#tgBody'); if (!box) return;
+    const s = tgState;
+    if (!s) { box.innerHTML = '<div class="d-empty">Chargement…</div>'; return; }
+    if (s.error) { box.innerHTML = `<div class="d-empty">${esc(s.error)}</div>`; return; }
+    if (!s.ready) {
+      box.innerHTML = `<div class="d-empty">${Store.mode === 'demo' ? 'Pas disponible dans la copie de test.' : 'Le bot n’est pas encore branché. La personne qui gère le site doit ajouter la clé du bot (TELEGRAM_BOT_TOKEN) dans Vercel.'}</div>`;
+      return;
+    }
+    if (!tgCode) tgCode = newCode();
+    const link = `https://t.me/${encodeURIComponent(s.bot)}?start=${tgCode}`;
+    const steps = `<div class="tg-steps">
+        <a class="btn btn-primary" href="${esc(link)}" target="_blank" rel="noopener">1. Ouvrir Telegram</a>
+        <div class="muted-sm">Dans Telegram, appuie sur <b>Démarrer</b> (ou « Start »), puis reviens ici.</div>
+        <button class="btn btn-soft" id="tgLink">2. C’est fait, relier mon téléphone</button>
+      </div>`;
+    box.innerHTML = s.chats.length
+      ? s.chats.map((c) => `<div class="tg-row"><span>📱 <b>${esc(c.name)}</b> reçoit les alertes</span><button class="btn btn-danger btn-sm" data-tg-rm="${esc(c.id)}">Retirer</button></div>`).join('') +
+        `<div class="tg-acts"><button class="btn btn-ok btn-sm" id="tgTest">Envoyer un test</button><button class="btn btn-soft btn-sm" id="tgMore">+ Ajouter un autre téléphone</button></div><div id="tgMoreBox" hidden style="margin-top:16px">${steps}</div>`
+      : `<p class="muted-sm" style="margin:0 0 14px">À faire une seule fois, sur le téléphone où Telegram est installé.</p>${steps}`;
+  }
+  $('#tgBody').addEventListener('click', async (e) => {
+    const t = e.target;
+    try {
+      if (t.id === 'tgMore') { $('#tgMoreBox').hidden = false; t.hidden = true; }
+      else if (t.id === 'tgLink') {
+        t.disabled = true; t.textContent = 'Un instant…';
+        const r = await call('tgLink', { code: tgCode });
+        tgState.chats = r.chats; tgCode = ''; renderTg(); toast('Téléphone relié ✓ Regarde Telegram !');
+      } else if (t.id === 'tgTest') {
+        t.disabled = true; await call('tgTest'); toast('Message de test envoyé ✓'); t.disabled = false;
+      } else if (t.dataset.tgRm) {
+        if (!confirm('Ne plus envoyer d’alertes à ce téléphone ?')) return;
+        const r = await call('tgRemove', { id: t.dataset.tgRm });
+        tgState.chats = r.chats; renderTg(); toast('Téléphone retiré.');
+      }
+    } catch (err) { toast(err.message); renderTg(); }
+  });
   /* ---------- Commandes (boutique) ---------- */
   const ST = { attente: 'À payer', payee: 'Payée', livree: 'Livrée', annulee: 'Annulée' };
   const waNum = (phone) => { const tel = String(phone).replace(/[^\d+]/g, ''); return tel.startsWith('+') ? tel.slice(1) : CONFIG.countryCode + tel; };

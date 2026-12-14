@@ -20,7 +20,72 @@
     }
   }
 
-  function make(db) {
+
+  /* ---------- Notifications Telegram ----------
+   * Le jeton du bot vient de la plateforme (variable TELEGRAM_BOT_TOKEN), jamais du navigateur.
+   * Les téléphones à prévenir (chat id) sont gardés dans la base : db.getTg() / db.saveTg().
+   */
+  const h = (s) => String(s == null ? '' : s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const longDay = (d) => {
+    const [y, m, j] = d.split('-').map(Number);
+    const t = new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(Date.UTC(y, m - 1, j)));
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  };
+  const dur = (min) => (min >= 60 ? `${Math.floor(min / 60)}h${min % 60 ? String(min % 60).padStart(2, '0') : ''}` : `${min} min`);
+
+  function telegram(token) {
+    const api = async (method, payload) => {
+      if (!token) throw fail(400, 'Le bot Telegram n’est pas encore branché (clé TELEGRAM_BOT_TOKEN manquante).');
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl && setTimeout(() => ctrl.abort(), 6000);
+      try {
+        const r = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload || {}), signal: ctrl ? ctrl.signal : undefined,
+        });
+        const j = await r.json();
+        if (!j.ok) throw fail(502, 'Telegram : ' + (j.description || 'erreur'));
+        return j.result;
+      } finally { if (timer) clearTimeout(timer); }
+    };
+    return {
+      ready: !!token,
+      api,
+      send: (chat, text) => api('sendMessage', { chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: true }),
+    };
+  }
+
+  function make(db, opts = {}) {
+    const tg = telegram(opts.telegramToken);
+    const getTg = async () => (db.getTg ? (await db.getTg()) || [] : []);
+    // Prévient tous les téléphones liés. Ne fait jamais échouer la réservation / commande.
+    async function notify(text) {
+      if (!tg.ready) return;
+      try {
+        const chats = await getTg();
+        await Promise.all(chats.map((c) => tg.send(c.id, text).catch(() => {})));
+      } catch (e) { /* on ignore : la réservation est déjà enregistrée */ }
+    }
+    const bookingText = (b) => [
+      `📅 <b>Nouvelle réservation</b>`,
+      `<b>${h(b.name)}</b> · ${h(b.serviceName)}`,
+      `🗓 ${h(longDay(b.date))} à ${h(Core.fmtTime(b.time))} (${dur(b.duration)})`,
+      b.place === 'domicile' ? `🛵 Chez elle : ${h(b.address)}` : '🏠 Chez toi',
+      `📞 ${h(b.phone)}`,
+      b.price ? `💰 ${h(Core.money(b.price))}` : '💰 Prix selon le modèle',
+      b.note ? `💬 ${h(b.note)}` : '',
+    ].filter(Boolean).join('\n');
+    const orderText = (o, products) => {
+      const low = o.items.map((it) => products.find((p) => p.id === it.id)).filter((p) => p && p.stock <= 2);
+      return [
+        `🛍 <b>Nouvelle commande ${h(o.id)}</b> · ${h(Core.money(o.total))}`,
+        o.items.map((i) => `• ${i.qty} × ${h(i.name)}`).join('\n'),
+        o.delivery === 'livraison' ? `🛵 Livraison : ${h(o.address)}` : '💅 À récupérer à son rendez-vous',
+        `👤 ${h(o.name)} · 📞 ${h(o.phone)}`,
+        o.note ? `💬 ${h(o.note)}` : '',
+        `➡️ Vérifie le MoMo puis marque « Payée ».`,
+        low.length ? `⚠️ Stock bas : ${low.map((p) => `${h(p.name)} (${p.stock})`).join(', ')}` : '',
+      ].filter(Boolean).join('\n');
+    };
     const orderCode = async () => {
       const orders = await db.getOrders();
       const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -65,6 +130,7 @@
       book: (body) => safe(async () => {
         if (body.website) return res(200, { ok: true }); // pot de miel anti-robots
         const b = await createBooking(body, false);
+        await notify(bookingText(b));
         return res(200, { ok: true, booking: { id: b.id, date: b.date, time: b.time, serviceName: b.serviceName } });
       }),
 
@@ -81,6 +147,7 @@
           await db.putOrder(full);
           return full;
         });
+        await notify(orderText(order, await db.getProducts().catch(() => [])));
         return res(200, { ok: true, order: { id: order.id, items: order.items, fee: order.fee, total: order.total, delivery: order.delivery } });
       }),
 
@@ -149,6 +216,38 @@
               return { order: o, products };
             });
             return res(200, { ok: true, ...out });
+          }
+          /* --- Telegram --- */
+          case 'tgStatus': {
+            if (!tg.ready) return res(200, { ready: false, chats: [] });
+            const me = await tg.api('getMe');
+            return res(200, { ready: true, bot: me.username, chats: await getTg() });
+          }
+          case 'tgLink': {
+            // Elle a ouvert t.me/<bot>?start=<code> : on retrouve son message avec ce code.
+            const code = str(body.code);
+            if (!/^\d{6}$/.test(code)) throw fail(400, 'Code invalide.');
+            const ups = await tg.api('getUpdates', { limit: 100, allowed_updates: ['message'] });
+            const m = ups.map((u) => u.message).filter((x) => x && x.chat && x.chat.type === 'private' && str(x.text).replace('/start', '').trim() === code).pop();
+            if (!m) throw fail(404, 'Message pas encore reçu. Appuie sur « Démarrer » dans Telegram, puis réessaie.');
+            const chats = await getTg();
+            const name = [m.chat.first_name, m.chat.last_name].filter(Boolean).join(' ') || m.chat.username || 'Téléphone';
+            if (!chats.some((c) => String(c.id) === String(m.chat.id))) chats.push({ id: m.chat.id, name: name.slice(0, 60) });
+            if (chats.length > 5) throw fail(400, 'Maximum 5 téléphones.');
+            await db.saveTg(chats);
+            await tg.send(m.chat.id, `✅ C’est fait ${h(name)} ! Tu recevras ici chaque nouvelle réservation et chaque commande de ${h(Core.CONFIG.name)}.`);
+            return res(200, { ok: true, chats });
+          }
+          case 'tgTest': {
+            const chats = await getTg();
+            if (!chats.length) throw fail(400, 'Aucun téléphone relié.');
+            await Promise.all(chats.map((c) => tg.send(c.id, '🔔 Test : les notifications fonctionnent ✨')));
+            return res(200, { ok: true });
+          }
+          case 'tgRemove': {
+            const chats = (await getTg()).filter((c) => String(c.id) !== str(body.id));
+            await db.saveTg(chats);
+            return res(200, { ok: true, chats });
           }
           default:
             return res(400, { error: 'Action inconnue.' });

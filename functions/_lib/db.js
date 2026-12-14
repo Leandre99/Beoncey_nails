@@ -1,10 +1,10 @@
 // Cloudflare Pages Functions — accès à Upstash Redis (API REST) + branchement sur js/api.js.
 // Variables à définir dans Cloudflare (Settings → Variables and Secrets) :
-//   KV_REST_API_URL, KV_REST_API_TOKEN, ADMIN_PASSWORD
+//   KV_REST_API_URL, KV_REST_API_TOKEN, ADMIN_PASSWORD, TELEGRAM_BOT_TOKEN (notifications, facultatif)
 import Core from '../../js/core.js';
 import Api from '../../js/api.js';
 
-const K = { schedule: 'onglerie:schedule', bookings: 'onglerie:bookings', lock: 'onglerie:lock', products: 'onglerie:products', orders: 'onglerie:orders' };
+const K = { schedule: 'onglerie:schedule', bookings: 'onglerie:bookings', lock: 'onglerie:lock', products: 'onglerie:products', orders: 'onglerie:orders', tg: 'onglerie:telegram' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const json = (data, status = 200) =>
@@ -53,6 +53,8 @@ function makeDb(env) {
     async saveProducts(list) { await cmd('SET', K.products, JSON.stringify(list)); },
     async getOrders() { return (await hvals(K.orders)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)); },
     async putOrder(o) { await cmd('HSET', K.orders, o.id, JSON.stringify(o)); },
+    async getTg() { const raw = await cmd('GET', K.tg); return raw ? JSON.parse(raw) : []; },
+    async saveTg(list) { await cmd('SET', K.tg, JSON.stringify(list)); },
     newId() {
       const b = new Uint8Array(6);
       crypto.getRandomValues(b);
@@ -100,7 +102,7 @@ export function route(name, { admin = false } = {}) {
     }
     let body = {};
     if (request.method === 'POST') { try { body = (await request.json()) || {}; } catch (e) { body = {}; } }
-    const out = await Api.make(db)[name](body);
+    const out = await Api.make(db, { telegramToken: env.TELEGRAM_BOT_TOKEN })[name](body);
     return json(out.body, out.status);
   };
 }
