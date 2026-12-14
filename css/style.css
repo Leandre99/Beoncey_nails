@@ -666,3 +666,11 @@ section { position: relative; }
 .field .deliv { margin: 0; }
 .field label.deliv-opt span { text-transform: none; letter-spacing: normal; font-size: 15px; color: var(--ink); }
 .field label.deliv-opt span b { font-size: 12.5px; font-weight: 400; color: var(--berry); letter-spacing: normal; text-transform: none; }
+
+/* Réseaux sociaux (pied de page) */
+.socials { display: flex; gap: 12px; }
+.socials a { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.25); color: inherit; transition: background .25s, color .25s, border-color .25s; }
+.socials a:hover { background: var(--blush); color: var(--ink); border-color: var(--blush); }
+.socials a.off { cursor: default; }
+.socials a.off:hover { background: none; color: inherit; border-color: rgba(255,255,255,.25); }
+.socials svg { width: 19px; height: 19px; }

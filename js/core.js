@@ -15,7 +15,10 @@
     whatsapp: '2290197610655', // sans le +, pour le lien wa.me
     countryCode: '229',
     currency: 'FCFA',
-    instagram: 'beoncey_nails',
+    // Réseaux : mettre juste le nom du compte (sans @). Vide = icône pas encore cliquable.
+    instagram: '',
+    tiktok: '',
+    facebook: '',
     timezone: 'Africa/Porto-Novo',
 
     // Plages horaires possibles. Elle ouvre/ferme chaque plage depuis l'espace admin.

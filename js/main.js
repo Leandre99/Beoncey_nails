@@ -21,7 +21,8 @@
   $$('[data-city]').forEach((el) => (el.textContent = CONFIG.city));
   $$('[data-tel]').forEach((el) => { el.textContent = CONFIG.phone; el.href = 'tel:' + CONFIG.phone.replace(/\s/g, ''); });
   $$('[data-wa]').forEach((el) => { el.href = waLink(); el.target = '_blank'; el.rel = 'noopener'; });
-  $$('[data-ig]').forEach((el) => { el.textContent = 'Instagram @' + CONFIG.instagram; el.href = 'https://instagram.com/' + CONFIG.instagram; el.target = '_blank'; el.rel = 'noopener'; });
+  const socialUrl = { instagram: (h) => 'https://instagram.com/' + h, tiktok: (h) => 'https://www.tiktok.com/@' + h, facebook: (h) => 'https://www.facebook.com/' + h };
+  $$('[data-social]').forEach((el) => { const k = el.dataset.social, h = (CONFIG[k] || '').replace(/^@/, ''); if (h) { el.href = socialUrl[k](encodeURIComponent(h)); el.target = '_blank'; el.rel = 'noopener'; } else el.classList.add('off'); });
   $('#year').textContent = new Date().getFullYear();
 
   // Vignettes autour de l'arche du haut
