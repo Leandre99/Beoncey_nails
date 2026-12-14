@@ -79,7 +79,7 @@ h2 em, h1 em { font-style: italic; color: var(--rose-deep); font-weight: 400; }
 .nav.open .burger span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
 
 /* ---------- HERO ---------- */
-.hero { position: relative; min-height: 100svh; padding: 140px 0 80px; display: flex; align-items: center; overflow: hidden; }
+.hero { position: relative; min-height: min(100svh, 820px); padding: 130px 0 40px; display: flex; align-items: center; overflow: hidden; }
 .hero::before {
   content: ''; position: absolute; right: -10%; top: -10%; width: 70%; height: 120%;
   background: radial-gradient(closest-side, rgba(233, 198, 193, 0.55), transparent 70%); pointer-events: none;
@@ -137,8 +137,8 @@ h2 em, h1 em { font-style: italic; color: var(--rose-deep); font-weight: 400; }
 
 /* ---------- SECTIONS ---------- */
 section { position: relative; }
-.section { padding: clamp(80px, 11vw, 140px) 0; }
-.section-head { display: flex; align-items: end; justify-content: space-between; gap: 30px; margin-bottom: 56px; flex-wrap: wrap; }
+.section { padding: clamp(56px, 7vw, 96px) 0; }
+.section-head { display: flex; align-items: end; justify-content: space-between; gap: 30px; margin-bottom: 44px; flex-wrap: wrap; }
 .section-head .lead { margin: 0; }
 .reveal { opacity: 0; transform: translateY(30px); transition: opacity 1s var(--ease), transform 1s var(--ease); }
 .reveal.in { opacity: 1; transform: none; }
