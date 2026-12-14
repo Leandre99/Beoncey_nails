@@ -38,3 +38,11 @@ Le site est alors sur `xxx.pages.dev` ; un domaine perso (ex. beonceynails.com) 
 - **Espace gérante → Commandes** : marquer « Payée », « Livrée » ou « Annuler » (le stock est remis).
 - Frais de livraison : `CONFIG.deliveryFee` (1 000 F). Option gratuite : « À mon rendez-vous ».
 - La logique des routes `/api` est commune à Vercel (`api/`), Cloudflare (`functions/`) et au mode démo : `js/api.js`.
+
+## Notifications Telegram (gratuit)
+
+1. Dans Telegram, écrire à **@BotFather** → `/newbot` → choisir un nom et un identifiant finissant par `bot`. BotFather donne une **clé** (token).
+2. Vercel → projet → **Settings → Environment Variables** → ajouter `TELEGRAM_BOT_TOKEN` = la clé → **Redeploy**.
+3. Espace gérante → Accueil → **Notifications Telegram** → « Ouvrir Telegram » → Démarrer → « relier mon téléphone ».
+
+Chaque réservation du site et chaque commande envoient alors un message. Jusqu'à 5 téléphones.
