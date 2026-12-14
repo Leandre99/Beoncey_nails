@@ -48,20 +48,24 @@
     return j;
   }
 
+  // Le mode démo n'existe QUE sur l'ordinateur de test (fichier ouvert ou localhost).
+  // Sur le vrai site, on parle toujours à la base : en cas de souci réseau, on affiche une erreur.
+  const LOCAL = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+
   const Store = {
     mode: null,
     async state() {
       if (Store.mode !== 'demo') {
         try { const j = await api('/api/state'); Store.mode = 'live'; return j; }
-        catch (e) { if (!e.demo && location.protocol !== 'file:') throw e; Store.mode = 'demo'; }
+        catch (e) { if (!LOCAL) throw e; Store.mode = 'demo'; }
       }
       return demo('state');
     },
-    book: (payload) => (Store.mode === 'live' ? api('/api/book', payload) : demo('book', payload)),
-    order: (payload) => (Store.mode === 'live' ? api('/api/order', payload) : demo('order', payload)),
+    book: (payload) => (Store.mode === 'demo' ? demo('book', payload) : api('/api/book', payload)),
+    order: (payload) => (Store.mode === 'demo' ? demo('order', payload) : api('/api/order', payload)),
     async admin(action, data, pw) {
-      if (Store.mode === null) await Store.state().catch(() => {});
-      if (Store.mode === 'live') return api('/api/admin', { action, ...data }, pw);
+      if (Store.mode === null && LOCAL) await Store.state().catch(() => {});
+      if (Store.mode !== 'demo') return api('/api/admin', { action, ...data }, pw);
       if (pw !== 'demo') { await new Promise((r) => setTimeout(r, 400)); throw new Error('Mot de passe incorrect (mode démo : « demo »).'); }
       return demo('admin', { action, ...data });
     },
