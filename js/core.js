@@ -8,7 +8,7 @@
   else root.Core = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   const CONFIG = {
-    name: 'Beoncey Nails',
+    name: 'Cey’s nails',
     tagline: 'Onglerie à domicile',
     city: 'Cotonou & environs',
     phone: '+229 01 97 61 06 55',
@@ -44,7 +44,7 @@
         desc: 'Dessins, strass… prix selon le modèle', photo: '1741885179307-403129e9d80b' },
       { id: 'pieds', cat: 'pieds', name: 'Pieds : permanent', duration: 45, price: 2000,
         desc: 'Sans capsules', photo: 'https://images.pexels.com/photos/17056220/pexels-photo-17056220.jpeg?auto=compress&cs=tinysrgb&w=800' },
-      { id: 'pieds-capsule', cat: 'pieds', name: 'Pieds + capsules', duration: 60, price: 3000,
+      { id: 'pieds-capsule', cat: 'pieds', name: 'Pieds : capsules', duration: 60, price: 3000,
         desc: 'Avec capsules', photo: '1785545334862-7f2b0e099e78' },
       { id: 'pedicure', cat: 'pieds', name: 'Pédicure complète', duration: 60, price: null, comingSoon: true,
         desc: 'Bientôt disponible', photo: '1675159364623-6938e10245f0' },
