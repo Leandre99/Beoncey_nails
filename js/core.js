@@ -9,7 +9,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   const CONFIG = {
     name: 'Cey’s nails',
-    tagline: 'Onglerie à domicile',
+    tagline: 'Onglerie · Cotonou',
     city: 'Cotonou & environs',
     phone: '+229 01 97 61 06 55',
     whatsapp: '2290197610655', // sans le +, pour le lien wa.me
@@ -175,7 +175,9 @@
     const clean = (v, max) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
     if (!clean(b.name, 80)) return 'Merci d’indiquer votre nom.';
     if (!clean(b.phone, 30) || b.phone.replace(/\D/g, '').length < 8) return 'Numéro de téléphone invalide.';
-    if (!opts.admin && !clean(b.address, 200)) return 'Merci d’indiquer l’adresse du rendez-vous.';
+    if (b.place && b.place !== 'chez-moi' && b.place !== 'domicile') return 'Lieu invalide.';
+    if (!opts.admin && b.place === 'domicile' && !clean(b.address, 200)) return 'Merci d’indiquer votre adresse.';
+    if (b.address && (typeof b.address !== 'string' || b.address.length > 200)) return 'Adresse trop longue.';
     if (b.note && (typeof b.note !== 'string' || b.note.length > 500)) return 'Message trop long.';
     const periods = daySlots(schedule, busy, b.date, svc.duration, opts);
     const slot = periods.flatMap((p) => p.slots).find((s) => s.time === b.time);

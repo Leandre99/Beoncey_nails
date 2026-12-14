@@ -76,7 +76,7 @@
     </button>`);
   $('#services').innerHTML = CONFIG.categories.map((c) => {
     const list = CONFIG.services.filter((s) => s.cat === c.id);
-    return list.length ? `<h3 class="cat-title reveal"><span>${c.id === 'pieds' ? '🦶' : '💅'}</span> ${esc(c.label)}</h3>
+    return list.length ? `<h3 class="cat-title reveal"><span class="cat-ic" style="background-image:url('${esc(img(list[0].photo, 160, 160))}')" aria-hidden="true"></span> ${esc(c.label)}</h3>
       <div class="services">${list.map(serviceCard).join('')}</div>` : '';
   }).join('');
 
@@ -166,7 +166,9 @@
   const phone = $('#fPhone');
   phone.addEventListener('input', () => { const v = phone.value.replace(/\D/g, '').slice(0, 10); if (v !== phone.value) phone.value = v; });
   phone.addEventListener('focus', () => { if (!phone.value) phone.value = '01'; });
-  const formValid = () => $('#fName').value.trim() && phone.value.length === 10 && $('#fAddress').value.trim();
+  const place = () => (($('input[name="place"]:checked') || {}).value === 'domicile' ? 'domicile' : 'chez-moi');
+  const formValid = () => $('#fName').value.trim() && phone.value.length === 10 && (place() === 'chez-moi' || $('#fAddress').value.trim());
+  form.addEventListener('change', update);
   form.addEventListener('input', update);
   form.addEventListener('submit', (e) => e.preventDefault());
 
@@ -181,6 +183,10 @@
     $('#sumSvc').textContent = s ? s.name : '—';
     $('#sumDate').textContent = state.date ? longDate(state.date) : '—';
     $('#sumTime').textContent = state.time ? Core.fmtTime(state.time) : '—';
+    const home = place() === 'domicile';
+    $('#fAddressField').hidden = !home;
+    $('#sumPlace').textContent = home ? 'Chez vous' : 'Chez moi';
+    $('#sumNote').textContent = home ? 'Vous payez sur place.' : 'Vous payez sur place. Je vous envoie mon adresse sur WhatsApp.';
     $('#sumPrice').textContent = s ? Core.priceText(s) : '—';
     $('#sumPrice').classList.toggle('small', !!(s && !s.price));
     $('#confirmBtn').disabled = !(s && state.date && state.time && formValid());
@@ -223,17 +229,17 @@
     err.textContent = ''; btn.disabled = true; btn.textContent = 'Un instant…';
     const payload = {
       serviceId: state.serviceId, date: state.date, time: state.time,
-      name: $('#fName').value.trim(), phone: $('#fPhone').value.trim(), address: $('#fAddress').value.trim(),
+      place: place(), name: $('#fName').value.trim(), phone: $('#fPhone').value.trim(), address: place() === 'domicile' ? $('#fAddress').value.trim() : '',
       note: $('#fNote').value.trim(), website: form.querySelector('.hp').value,
     };
     try {
       await Store.book(payload);
       const s = svc();
       $('#modalTitle').textContent = 'C’est réservé !';
-      $('#modalText').innerHTML = `<strong>${esc(s.name)}</strong><br />${longDate(state.date)} à ${Core.fmtTime(state.time)}<br /><br />Je vous appelle bientôt pour confirmer.`;
+      $('#modalText').innerHTML = `<strong>${esc(s.name)}</strong><br />${longDate(state.date)} à ${Core.fmtTime(state.time)}<br />${payload.place === 'domicile' ? 'Chez vous' : 'Chez moi'}<br /><br />${payload.place === 'domicile' ? 'Je vous appelle bientôt pour confirmer.' : 'Je vous appelle bientôt pour confirmer et vous envoyer mon adresse.'}`;
       $('#modalWa').hidden = true;
       $('#modal').classList.add('open');
-      form.reset(); phone.value = '01'; state.time = null; state.date = null;
+      form.reset(); phone.value = '01'; update(); state.time = null; state.date = null;
     } catch (e) {
       err.textContent = e.message || 'Une erreur est survenue.';
     } finally {

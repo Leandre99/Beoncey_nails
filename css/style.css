@@ -539,7 +539,7 @@ section { position: relative; }
    CATÉGORIES + BIENTÔT + BOUTIQUE
    ===================================================================== */
 .cat-title { display: flex; align-items: center; gap: 12px; font-size: clamp(30px, 3.6vw, 40px); margin: 0 0 20px; }
-.cat-title span { width: 52px; height: 52px; border-radius: 50%; background: var(--blush); display: grid; place-items: center; font-size: 24px; }
+.cat-title .cat-ic { width: 58px; height: 58px; border-radius: 50%; background: var(--blush) center / cover; border: 3px solid #fff; box-shadow: 0 0 0 1px var(--rose), 0 10px 24px -12px rgba(110, 60, 60, .45); flex: none; }
 #services .services + .cat-title { margin-top: 56px; }
 .services { grid-template-columns: repeat(3, 1fr); }
 .service .price small.var { font-family: var(--serif); font-size: 22px; color: var(--berry); font-style: italic; }
@@ -614,7 +614,7 @@ section { position: relative; }
   .qty button { width: 38px; height: 38px; }
   .cart { padding: 20px; }
   .cat-title { margin-bottom: 14px; }
-  .cat-title span { width: 42px; height: 42px; font-size: 20px; }
+  .cat-title .cat-ic { width: 46px; height: 46px; }
   #services .services + .cat-title { margin-top: 36px; }
   .services { grid-template-columns: 1fr 1fr; }
   .badge-soon { top: 8px; left: 8px; font-size: 10px; padding: 4px 10px; }
@@ -660,3 +660,8 @@ section { position: relative; }
   .reviews { grid-template-columns: 1fr; }
   .review blockquote { font-size: 20px; }
 }
+
+/* Choix du lieu dans la réservation */
+.field .deliv { margin: 0; }
+.field label.deliv-opt span { text-transform: none; letter-spacing: normal; font-size: 15px; color: var(--ink); }
+.field label.deliv-opt span b { font-size: 12.5px; font-weight: 400; color: var(--berry); letter-spacing: normal; text-transform: none; }

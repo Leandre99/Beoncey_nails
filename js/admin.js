@@ -201,7 +201,7 @@
               <div class="info">
                 <a href="tel:${esc(tel)}">${esc(b.phone)}</a>
                 <a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>
-                ${b.address ? `<a href="https://maps.google.com/?q=${encodeURIComponent(b.address)}" target="_blank" rel="noopener">${esc(b.address)}</a>` : ''}
+                ${b.place === 'domicile' || (!b.place && b.address) ? `<span>🛵 Chez elle${b.address ? ` : <a href="https://maps.google.com/?q=${encodeURIComponent(b.address)}" target="_blank" rel="noopener">${esc(b.address)}</a>` : ''}</span>` : '<span>🏠 Chez toi</span>'}
               </div>
               ${b.note ? `<div class="note">${esc(b.note)}</div>` : ''}
             </div>
@@ -334,7 +334,7 @@
     $('#addError').textContent = '';
     const booking = {
       serviceId: $('#aSvc').value, date: $('#aDate').value, time: $('#aTime').value,
-      name: $('#aName').value.trim(), phone: $('#aPhone').value.trim(), address: $('#aAddress').value.trim(), note: $('#aNote').value.trim(),
+      place: $('#aPlace').value, name: $('#aName').value.trim(), phone: $('#aPhone').value.trim(), address: $('#aPlace').value === 'domicile' ? $('#aAddress').value.trim() : '', note: $('#aNote').value.trim(),
     };
     if (!booking.time) { $('#addError').textContent = 'Choisis une heure.'; return; }
     try {

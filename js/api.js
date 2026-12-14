@@ -40,7 +40,8 @@
         const b = {
           id: db.newId(), serviceId: svc.id, serviceName: svc.name, duration: svc.duration, price: svc.price,
           date: input.date, time: input.time, name: str(input.name), phone: str(input.phone),
-          address: str(input.address), note: str(input.note),
+          place: input.place === 'domicile' ? 'domicile' : 'chez-moi',
+          address: input.place === 'domicile' ? str(input.address) : '', note: str(input.note),
           source: admin ? 'téléphone' : 'site', createdAt: new Date().toISOString(),
         };
         await db.putBooking(b);
